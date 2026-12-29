@@ -29,7 +29,17 @@
   label{display:grid;gap:5px;font-weight:600;font-size:14px}
   input,select{font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff}
   .ck{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:6px 0}
-  .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--soft);font-size:12px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--soft);font-size:12px;font-weight:600}
+  .Hot{background:#fde3dc;color:#8a2a12}.Warm{background:#fbedc9;color:#6b4e08}.Cold{background:#dbe9fa;color:#17406d}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.chips button{background:var(--soft);color:var(--tx)}.chips button.on{background:var(--br);color:#fff}
+  .lead{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;display:grid;gap:8px}
+  .lead .top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+  .lead .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+  .stack{display:grid;gap:14px}
+  .pad{border:1px dashed var(--mu);border-radius:10px;touch-action:none;background:#fff;width:100%;height:180px;display:block}
+  .consent{background:var(--soft);border-radius:10px;padding:12px;font-size:14px}
+  .radio{display:flex;gap:16px;flex-wrap:wrap}.radio label{display:flex;gap:6px;align-items:center;font-weight:400}
+  img.prev{max-width:100%;border-radius:10px;border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -79,6 +89,8 @@
     $('login').style.display = 'none'; say('', '');
     $('who').textContent = S.name + ', ' + S.role;
     var tabs = [['home', 'Home']];
+    if (has('leads.list')) tabs.push(['leads', 'Leads']);
+    if (has('markets.add')) tabs.push(['markets', 'Markets']);
     if (has('users.list')) tabs.push(['users', 'People']);
     if (has('admins.rights')) tabs.push(['admins', 'Administrators']);
     $('nav').innerHTML = tabs.map(function (t) { return '<button data-p="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '<button class="ghost" id="out">Sign out</button>';
@@ -91,6 +103,8 @@
     PAGE = p;
     document.querySelectorAll('nav [data-p]').forEach(function (b) { b.className = b.dataset.p === p ? 'on' : ''; });
     if (p === 'home') return home();
+    if (p === 'leads') return leadsView();
+    if (p === 'markets') return marketsView();
     call('users.list').then(function (r) {
       if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(r.error) + '</div>'; return; }
       USERS = r.data.filter(function (u) { return u.status === 'Active'; });
@@ -168,6 +182,146 @@
         }).catch(function () { c.disabled = false; c.checked = !c.checked; $('ge').textContent = 'Could not reach the server.'; });
       };
     });
+  }
+
+  // ---------- Markets ----------
+  var MK = [];
+  function loadMarkets() { return call('markets.list').then(function (r) { MK = r.ok ? r.data : []; return MK; }); }
+
+  function marketsView() {
+    loadMarkets().then(function () {
+      var groups = {};
+      MK.forEach(function (m) { (groups[m.market] = groups[m.market] || []).push(m.subMarket); });
+      var names = Object.keys(groups).sort();
+      $('view').innerHTML = '<div class="card"><h2>Markets and sub-markets (' + MK.length + ')</h2>' +
+        (names.length ? names.map(function (n) { return '<p style="margin:8px 0"><b>' + esc(n) + '</b><br><span class="mu">' + (groups[n].filter(Boolean).map(esc).join(', ') || 'No sub-markets yet') + '</span></p>'; }).join('') : '<p class="mu">No markets yet. Add the first one below.</p>') + '</div>' +
+        '<div class="card"><h2>Add a market or sub-market</h2><form id="mf">' +
+        '<label>Market<input id="mm" list="mlist" autocomplete="off" placeholder="For example Gikomba"></label><datalist id="mlist">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+        '<label>Sub-market<input id="ms" autocomplete="off" placeholder="For example Wakulima Lane"></label>' +
+        '<button type="submit" id="mb">Add</button></form><div class="err" id="me"></div>' +
+        '<p class="mu" style="margin:6px 0 0;font-size:13px">To add a new sub-market, type an existing market name. Only administrators with the markets right can add these.</p></div>';
+      $('mf').onsubmit = function (e) {
+        e.preventDefault(); var b = $('mb'); b.disabled = true; $('me').textContent = '';
+        call('markets.add', { market: $('mm').value, subMarket: $('ms').value }).then(function (r) {
+          b.disabled = false; if (!r.ok) { $('me').textContent = r.error.replace(/^[A-Z_]+: /, ''); return; } marketsView();
+        }).catch(function () { b.disabled = false; $('me').textContent = 'Could not reach the server.'; });
+      };
+    });
+  }
+
+  // ---------- Leads ----------
+  var LEADS = [], LF = 'All', PADINK = false, CONSENT_IMG = '';
+  // Draft wording. Niwahi and its lawyer must confirm this statement before real customers sign it.
+  var CONSENT_TEXT = 'I agree that Niwahi Credit may collect and use my personal and business information to assess my loan application, manage my loan and contact me about it. I understand I can ask what information is held about me and ask for corrections.';
+
+  function shrink(file, maxW, q) {
+    return new Promise(function (res, rej) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var k = Math.min(1, maxW / img.width), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', q));
+      };
+      img.onerror = function () { rej(new Error('Could not read the photo.')); }; img.src = url;
+    });
+  }
+
+  function leadsView() {
+    $('view').innerHTML = '<p class="mu">Loading leads...</p>';
+    Promise.all([call('leads.list'), loadMarkets()]).then(function (a) {
+      if (!a[0].ok) { $('view').innerHTML = '<div class="card no">' + esc(a[0].error) + '</div>'; return; }
+      LEADS = a[0].data; drawLeads();
+    });
+  }
+
+  function drawLeads() {
+    var list = LEADS.filter(function (l) { return LF === 'All' || l.temperature === LF; });
+    var counts = { Hot: 0, Warm: 0, Cold: 0 }; LEADS.forEach(function (l) { counts[l.temperature]++; });
+    var chips = ['All', 'Hot', 'Warm', 'Cold'].map(function (t) { return '<button data-f="' + t + '" class="' + (LF === t ? 'on' : '') + '">' + t + (t === 'All' ? ' (' + LEADS.length + ')' : ' (' + counts[t] + ')') + '</button>'; }).join('');
+    var cards = list.map(function (l) {
+      var canEdit = has('leads.update');
+      return '<div class="lead"><div class="top"><div><b>' + esc(l.name) + '</b><br><span class="mu">' + esc(l.phone) + '</span></div><span class="badge ' + esc(l.temperature) + '">' + esc(l.temperature) + '</span></div>' +
+        '<div class="mu">' + esc(l.market) + (l.subMarket ? ', ' + esc(l.subMarket) : '') + ' &middot; Pair ' + esc(l.pair) + '</div>' +
+        (l.temperature === 'Hot' ? '<div>Ready for onboarding.</div>' : '<div>Next follow-up: <b>' + (l.nextFollowUp ? esc(l.nextFollowUp) : 'not set') + '</b></div>') +
+        (canEdit ? '<div class="row"><label>Rating<select data-t="' + esc(l.leadId) + '">' + ['Hot', 'Warm', 'Cold'].map(function (t) { return '<option' + (t === l.temperature ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' +
+          '<label>Next follow-up<input type="date" data-d="' + esc(l.leadId) + '" value="' + esc(l.nextFollowUp) + '"></label><button data-s="' + esc(l.leadId) + '">Save</button></div>' : '') +
+        '<div><button class="ghost" data-c="' + esc(l.leadId) + '">View signed consent</button></div><div id="cv-' + esc(l.leadId) + '"></div><div class="err" id="le-' + esc(l.leadId) + '"></div></div>';
+    }).join('');
+    $('view').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Leads</h2>' + (has('leads.create') ? '<button id="nl">New lead</button>' : '') + '</div><div class="chips">' + chips + '</div>' +
+      (cards || '<div class="card mu">No leads here yet.</div>') + '<div id="nlbox"></div>';
+    document.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { LF = b.dataset.f; drawLeads(); }; });
+    if ($('nl')) $('nl').onclick = leadForm;
+    document.querySelectorAll('[data-s]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.dataset.s, t = document.querySelector('[data-t="' + id + '"]').value, d = document.querySelector('[data-d="' + id + '"]').value;
+        b.disabled = true; $('le-' + id).textContent = '';
+        call('leads.update', { leadId: id, temperature: t, nextFollowUp: t === 'Hot' ? '' : d }).then(function (r) {
+          if (!r.ok) { b.disabled = false; $('le-' + id).textContent = r.error.replace(/^[A-Z_]+: /, ''); return; } leadsView();
+        });
+      };
+    });
+    document.querySelectorAll('[data-c]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.dataset.c; b.disabled = true;
+        call('consent.view', { leadId: id }).then(function (r) {
+          b.disabled = false;
+          $('cv-' + id).innerHTML = r.ok ? '<img class="prev" alt="Signed consent" src="' + r.data.dataUrl + '">' : '';
+          if (!r.ok) $('le-' + id).textContent = r.error.replace(/^[A-Z_]+: /, '');
+        });
+      };
+    });
+  }
+
+  function leadForm() {
+    PADINK = false; CONSENT_IMG = '';
+    var opts = MK.map(function (m) { return '<option value="' + esc(m.marketId) + '">' + esc(m.market) + (m.subMarket ? ' - ' + esc(m.subMarket) : '') + '</option>'; }).join('');
+    $('nlbox').innerHTML = '<div class="card" id="lfc"><h2>New lead</h2>' + (MK.length ? '' : '<p class="no" style="padding:10px;border-radius:8px">No markets exist yet. An administrator must add markets first.</p>') +
+      '<form id="lf" class="stack" style="grid-template-columns:1fr">' +
+      '<label>Customer full name<input id="ln" autocomplete="off"></label>' +
+      '<label>Phone number<input id="lp" type="tel" inputmode="tel" placeholder="0712345678" autocomplete="off"></label>' +
+      '<label>Market and sub-market<select id="lm"><option value="">Choose...</option>' + opts + '</select></label>' +
+      '<div><b style="font-size:14px">Rating</b><div class="radio"><label><input type="radio" name="lt" value="Hot"> Hot</label><label><input type="radio" name="lt" value="Warm" checked> Warm</label><label><input type="radio" name="lt" value="Cold"> Cold</label></div></div>' +
+      '<label id="lfw">Next follow-up date (optional)<input id="ld" type="date"></label>' +
+      '<div class="consent"><b>Consent statement</b><p style="margin:6px 0">' + esc(CONSENT_TEXT) + '</p><p class="mu" style="margin:0;font-size:12px">Draft wording, to be confirmed by Niwahi before real use.</p></div>' +
+      '<label class="ck" style="font-weight:600"><input type="checkbox" id="la"> <span>The customer has read this statement and agrees.</span></label>' +
+      '<div><b style="font-size:14px">How is it signed?</b><div class="radio"><label><input type="radio" name="cm" value="sign" checked> Sign on this screen</label><label><input type="radio" name="cm" value="photo"> Photo of the paper form</label></div></div>' +
+      '<div id="cbox"></div><div class="err" id="lerr"></div>' +
+      '<div class="row" style="display:flex;gap:10px"><button type="submit" id="lsave">Save lead</button><button type="button" class="ghost" id="lcancel">Cancel</button></div></form></div>';
+    $('lfc').scrollIntoView({ behavior: 'smooth' });
+    function temp() { return document.querySelector('input[name=lt]:checked').value; }
+    function method() { return document.querySelector('input[name=cm]:checked').value; }
+    function showTemp() { $('lfw').style.display = temp() === 'Hot' ? 'none' : ''; }
+    document.querySelectorAll('input[name=lt]').forEach(function (r) { r.onchange = showTemp; }); showTemp();
+    function drawBox() {
+      PADINK = false; CONSENT_IMG = '';
+      if (method() === 'sign') {
+        $('cbox').innerHTML = '<canvas id="pad" class="pad" width="600" height="240"></canvas><button type="button" class="ghost" id="clr" style="margin-top:8px">Clear signature</button>';
+        var c = $('pad'), x = c.getContext('2d'), down = false; x.lineWidth = 3; x.lineCap = 'round'; x.strokeStyle = '#111';
+        function pos(e) { var b = c.getBoundingClientRect(); return [(e.clientX - b.left) * c.width / b.width, (e.clientY - b.top) * c.height / b.height]; }
+        c.onpointerdown = function (e) { down = true; c.setPointerCapture(e.pointerId); var p = pos(e); x.beginPath(); x.moveTo(p[0], p[1]); };
+        c.onpointermove = function (e) { if (!down) return; var p = pos(e); x.lineTo(p[0], p[1]); x.stroke(); PADINK = true; };
+        c.onpointerup = function () { down = false; };
+        $('clr').onclick = function () { x.clearRect(0, 0, c.width, c.height); PADINK = false; };
+      } else {
+        $('cbox').innerHTML = '<label>Photo of the signed paper form<input type="file" id="cf" accept="image/*" capture="environment"></label><div id="cp"></div>';
+        $('cf').onchange = function () {
+          var f = $('cf').files[0]; if (!f) return;
+          shrink(f, 1200, 0.7).then(function (d) { CONSENT_IMG = d; $('cp').innerHTML = '<img class="prev" alt="Preview" src="' + d + '">'; })
+            .catch(function (e) { $('lerr').textContent = e.message; });
+        };
+      }
+    }
+    document.querySelectorAll('input[name=cm]').forEach(function (r) { r.onchange = drawBox; }); drawBox();
+    $('lcancel').onclick = function () { $('nlbox').innerHTML = ''; };
+    $('lf').onsubmit = function (e) {
+      e.preventDefault(); var b = $('lsave'), err = $('lerr'); err.textContent = '';
+      var m = method(), img = m === 'sign' ? (PADINK ? $('pad').toDataURL('image/png') : '') : CONSENT_IMG;
+      b.disabled = true;
+      call('leads.create', { name: $('ln').value, phone: $('lp').value, marketId: $('lm').value, temperature: temp(), nextFollowUp: temp() === 'Hot' ? '' : $('ld').value,
+        consentMethod: m, consentAgreed: $('la').checked, consentImage: img }).then(function (r) {
+        b.disabled = false; if (!r.ok) { err.textContent = r.error.replace(/^[A-Z_]+: /, ''); return; } leadsView();
+      }).catch(function () { b.disabled = false; err.textContent = 'Could not reach the server.'; });
+    };
   }
 
   window.onload = function () {
