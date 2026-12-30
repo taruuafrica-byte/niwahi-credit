@@ -36,6 +36,14 @@
   .lead .top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
   .lead .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
   .stack{display:grid;gap:14px}
+  .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .steps{display:flex;gap:6px;margin:10px 0 16px}.steps span{flex:1;height:6px;border-radius:4px;background:var(--line)}.steps span.on{background:var(--br)}
+  .phot{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;flex-wrap:wrap}
+  .phot input[type=file]{max-width:210px;font-size:13px}.done{color:#2f6b00;font-weight:600}.miss{color:#8a2a12}
+  .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+  table.calc{width:100%;border-collapse:collapse}table.calc td{padding:6px 0;border-bottom:1px solid var(--line)}table.calc td.n{text-align:right}table.calc tr.t td{font-weight:700;border-bottom:0}
+  .ix{border-left:3px solid var(--br);padding:6px 12px;margin:8px 0;background:var(--soft);border-radius:0 8px 8px 0}
+  dl.kv{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:6px 14px;margin:8px 0}dl.kv dt{color:var(--mu)}dl.kv dd{margin:0;font-weight:600;word-break:break-word}
   .pad{border:1px dashed var(--mu);border-radius:10px;touch-action:none;background:#fff;width:100%;height:180px;display:block}
   .consent{background:var(--soft);border-radius:10px;padding:12px;font-size:14px}
   .radio{display:flex;gap:16px;flex-wrap:wrap}.radio label{display:flex;gap:6px;align-items:center;font-weight:400}
@@ -90,6 +98,8 @@
     $('who').textContent = S.name + ', ' + S.role;
     var tabs = [['home', 'Home']];
     if (has('leads.list')) tabs.push(['leads', 'Leads']);
+    if (has('onboard.start')) tabs.push(['onboarding', 'Onboarding']);
+    else if (has('onboard.list')) tabs.push(['applications', 'Applications']);
     if (has('markets.add')) tabs.push(['markets', 'Markets']);
     if (has('users.list')) tabs.push(['users', 'People']);
     if (has('admins.rights')) tabs.push(['admins', 'Administrators']);
@@ -105,6 +115,7 @@
     if (p === 'home') return home();
     if (p === 'leads') return leadsView();
     if (p === 'markets') return marketsView();
+    if (p === 'onboarding' || p === 'applications') return appList();
     Promise.all([call('users.list'), call('meta')]).then(function (a) {
       var r = a[0]; if (a[1].ok) META = a[1].data;
       if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(r.error) + '</div>'; return; }
@@ -187,7 +198,7 @@
 
   // ---------- Markets ----------
   var MK = [];
-  function showPhone(p) { p = String(p || ''); var m = /^254(\d{3})(\d{3})(\d{3})$/.exec(p); return m ? '0' + m[1] + ' ' + m[2] + ' ' + m[3] : p; }
+  function showPhone(p) { p = String(p || ''); var m = /^\+?254(\d{3})(\d{3})(\d{3})$/.exec(p); return m ? '0' + m[1] + ' ' + m[2] + ' ' + m[3] : p; }
   function loadMarkets() { return call('markets.list').then(function (r) { MK = r.ok ? r.data : []; return MK; }); }
 
   function marketsView() {
@@ -324,6 +335,162 @@
         b.disabled = false; if (!r.ok) { err.textContent = r.error.replace(/^[A-Z_]+: /, ''); return; } leadsView();
       }).catch(function () { b.disabled = false; err.textContent = 'Could not reach the server.'; });
     };
+  }
+
+  // ---------- Onboarding and applications ----------
+  var AP = null, STEP = 0;
+  var PL = [['idf', 'ID front'], ['idb', 'ID back'], ['pass', 'Passport photo']];
+  var BL = [['pf', 'Business front'], ['pi', 'Business inside'], ['ps', 'Stock']];
+  var DL = [['dp', 'Permit or licence'], ['dr', 'Rent receipt'], ['do', 'Other document']];
+  var LAB = { name: 'Full name', idno: 'National ID number', pm: 'Primary phone', dm: 'Disbursement number', home: 'Home directions', r1n: 'Referee 1', r1p: 'Referee 1 phone', r2n: 'Referee 2', r2p: 'Referee 2 phone',
+    xf: 'Food (monthly)', xr: 'Rent (monthly)', xs: 'School fees (monthly)', xo: 'Other personal (monthly)', bn: 'Business name', bt: 'Business type', bo: 'Ownership', bp: 'Licence or permit', bd: 'Directions to the business',
+    sales: 'Sales (monthly)', stock: 'Stock bought (monthly)', bx: 'Business expenses (monthly)', ol: 'Other loan repayments (monthly)', req: 'Requested amount' };
+  var CATS = ['Onboarding visit', 'Product training', 'Confirmation call', 'Follow-up call', 'Referee call', 'Payment reminder', 'Promise to pay', 'Collections follow-up', 'Retention call', 'Other'];
+  function kes(n) { return 'KES ' + Number(n || 0).toLocaleString('en-KE'); }
+  function eMsg(r) { return String(r.error || '').replace(/^[A-Z_]+: /, ''); }
+
+  function appList() {
+    $('view').innerHTML = '<p class="mu">Loading...</p>';
+    call('onboard.list').then(function (r) {
+      if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div>'; return; }
+      var hot = r.data.hot, apps = r.data.applications, canStart = has('onboard.start');
+      var h = '<h2 style="margin:0 0 12px">' + (canStart ? 'Onboarding' : 'Applications') + '</h2>';
+      if (canStart) {
+        h += '<div class="card"><h3 style="margin:0 0 6px">Hot leads ready to onboard (' + hot.length + ')</h3>' +
+          (hot.map(function (l) { return '<div class="lead"><div class="top"><div><b>' + esc(l.name) + '</b><br><span class="mu">' + esc(showPhone(l.phone)) + ' &middot; ' + esc(l.market) + (l.subMarket ? ', ' + esc(l.subMarket) : '') + '</span></div><button data-st="' + esc(l.leadId) + '">Start onboarding</button></div><div class="err" id="se-' + esc(l.leadId) + '"></div></div>'; }).join('') || '<p class="mu" style="margin:6px 0 0">No Hot leads are waiting. Rate a lead Hot to bring it here.</p>') + '</div>';
+      }
+      h += '<div class="card" style="margin-top:14px"><h3 style="margin:0 0 6px">' + (canStart ? 'My applications' : 'Applications') + ' (' + apps.length + ')</h3>' +
+        (apps.map(function (a) { return '<div class="lead"><div class="top"><div><b>' + esc(a.name) + '</b><br><span class="mu">' + esc(showPhone(a.phone)) + ' &middot; ' + esc(a.market) + '</span></div><span class="badge">' + esc(a.status) + '</span></div>' +
+          '<div class="bar"><i style="width:' + a.pct + '%"></i></div><div class="mu" style="font-size:13px">' + a.pct + '% complete' + (a.requested ? ' &middot; requested ' + kes(a.requested) : '') + '</div><div><button data-op="' + esc(a.applicationId) + '">' + (canStart && (a.status === 'Draft' || a.status === 'Returned to Loans Officer') ? 'Continue' : 'Open') + '</button></div></div>'; }).join('') || '<p class="mu" style="margin:6px 0 0">Nothing here yet.</p>') + '</div>';
+      $('view').innerHTML = h;
+      document.querySelectorAll('[data-st]').forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true; call('onboard.start', { leadId: b.dataset.st }).then(function (x) {
+            if (!x.ok) { b.disabled = false; $('se-' + b.dataset.st).textContent = eMsg(x); return; } STEP = 0; openApp(x.data.applicationId);
+          });
+        };
+      });
+      document.querySelectorAll('[data-op]').forEach(function (b) { b.onclick = function () { STEP = 0; openApp(b.dataset.op); }; });
+    });
+  }
+
+  function openApp(id) {
+    $('view').innerHTML = '<p class="mu">Loading...</p>';
+    call('onboard.get', { applicationId: id }).then(function (r) {
+      if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div><p><button class="ghost" id="bk">Back</button></p>'; $('bk').onclick = appList; return; }
+      AP = r.data; drawApp();
+    });
+  }
+
+  function drawApp() { return AP.canEdit ? wizard() : readView(); }
+
+  function ixHtml() {
+    return (AP.interactions.map(function (i) { return '<div class="ix"><b>' + esc(i.category) + '</b> <span class="mu">' + esc(i.by) + ', ' + esc(i.role) + ', ' + esc(String(i.at).slice(0, 16).replace('T', ' ')) + '</span><br>' + esc(i.text) + '</div>'; }).join('') || '<p class="mu">No interactions recorded yet.</p>') +
+      '<div class="stack" style="margin-top:10px"><label>Category<select id="ixc">' + CATS.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></label>' +
+      '<label>What happened<textarea id="ixt" rows="3" placeholder="Describe the visit or call and what you confirmed."></textarea></label><div class="err" id="ixe"></div><div><button id="ixa" class="ghost">Add interaction</button></div></div>';
+  }
+  function bindIx() {
+    if (!$('ixa')) return;
+    $('ixa').onclick = function () {
+      $('ixa').disabled = true; $('ixe').textContent = '';
+      call('interactions.add', { subjectType: 'Application', subjectId: AP.applicationId, category: $('ixc').value, text: $('ixt').value }).then(function (r) {
+        if (!r.ok) { $('ixa').disabled = false; $('ixe').textContent = eMsg(r); return; }
+        call('onboard.get', { applicationId: AP.applicationId }).then(function (g) { AP = g.data; drawApp(); });
+      });
+    };
+  }
+
+  // ----- editing (Loans Officer) -----
+  function F(k, t, ty, ph) { return '<label>' + t + '<input data-f="' + k + '" type="' + (ty || 'text') + '"' + (ty === 'number' ? ' inputmode="numeric" min="0"' : '') + ' value="' + esc(AP.data[k] || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>'; }
+  function TA(k, t) { return '<label>' + t + '<textarea data-f="' + k + '" rows="3">' + esc(AP.data[k] || '') + '</textarea></label>'; }
+  function SEL(k, t, o) { return '<label>' + t + '<select data-f="' + k + '"><option value="">Select</option>' + o.map(function (x) { return '<option' + (AP.data[k] === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>'; }
+  function PH(list) {
+    return list.map(function (p) { var on = AP.photos.indexOf(p[0]) >= 0;
+      return '<div class="phot"><div><b>' + p[1] + '</b><br><span class="' + (on ? 'done' : 'miss') + '" id="ps-' + p[0] + '">' + (on ? 'Added' : 'Not added yet') + '</span></div><input type="file" accept="image/*" data-k="' + p[0] + '"></div>'; }).join('');
+  }
+
+  function wizard() {
+    var d = AP.data, s = STEP, b = '';
+    if (s === 0) b = '<h3>Personal profile</h3><div class="g2">' + F('name', 'Full name as on ID') + F('idno', 'National ID number', 'text', '8 digits') + '</div>' +
+      '<h4>Identity photos</h4><div class="stack">' + PH(PL) + '</div><div style="margin-top:12px">' + TA('home', 'Home directions') + '</div>' +
+      '<div class="g2" style="margin-top:12px">' + F('pm', 'Primary phone number', 'tel') + F('dm', 'Disbursement number (if different)', 'tel') + '</div>' +
+      '<h4>Referees</h4><div class="g2">' + F('r1n', 'Referee 1 name') + F('r1p', 'Referee 1 phone', 'tel') + F('r2n', 'Referee 2 name') + F('r2p', 'Referee 2 phone', 'tel') + '</div>' +
+      '<p class="mu" style="font-size:13px">Never tell a referee about the loan, the amount or the application.</p>' +
+      '<h4>Personal monthly expenses (KES)</h4><div class="g2">' + F('xf', 'Food', 'number') + F('xr', 'Rent', 'number') + F('xs', 'School fees', 'number') + F('xo', 'Other', 'number') + '</div>';
+    if (s === 1) b = '<h3>Business profile</h3><div class="g2">' + F('bn', 'Business name') + SEL('bt', 'Business type', ['Stall', 'Kiosk', 'Shop', 'Service', 'Other']) + SEL('bo', 'Ownership', ['Sole owner', 'Partnership', 'Family business']) +
+      SEL('bp', 'Licence or permit', ['County business permit', 'Market stall licence', 'Not required for this business']) + '</div><div style="margin-top:12px">' + TA('bd', 'Directions to the business') + '</div>' +
+      '<p class="mu" style="margin:8px 0">Market: ' + esc(d.market) + (d.subMarket ? ', ' + esc(d.subMarket) : '') + '</p><h4>Business photos</h4><div class="stack">' + PH(BL) + '</div>' +
+      '<h4>Business documents</h4><div class="stack">' + PH(DL) + '</div><h4>Monthly figures (KES)</h4><div class="g2">' + F('sales', 'Sales', 'number') + F('stock', 'Stock bought', 'number') + F('bx', 'Business expenses', 'number') + F('ol', 'Other loan repayments', 'number') + '</div>' +
+      '<div style="margin-top:12px">' + F('req', 'Requested amount (KES 5,000 to 20,000)', 'number') + '</div>';
+    if (s === 2) {
+      var a = AP.affordability, ok = AP.checklist.filter(function (x) { return x.ok; }).length, pct = Math.round(ok / AP.checklist.length * 100);
+      b = '<h3>Review and send</h3><div class="bar"><i style="width:' + pct + '%"></i></div><p class="mu" style="margin:6px 0 12px">' + pct + '% complete</p>' +
+        AP.checklist.map(function (x) { return '<div class="ck"><b class="' + (x.ok ? 'done' : 'miss') + '">' + (x.ok ? '\u2713' : '\u2022') + '</b> ' + esc(x.label) + '</div>'; }).join('') +
+        '<h4>Monthly affordability</h4><table class="calc"><tr><td>Sales</td><td class="n">' + kes(a.sales) + '</td></tr><tr><td>Less stock bought</td><td class="n">' + kes(a.stock) + '</td></tr><tr><td>Less business expenses</td><td class="n">' + kes(a.businessExpenses) + '</td></tr><tr><td>Less personal expenses</td><td class="n">' + kes(a.personalExpenses) + '</td></tr><tr class="t"><td>Affordability</td><td class="n">' + kes(a.result) + '</td></tr></table>' +
+        '<p class="mu" style="font-size:13px">Requested: <b>' + kes(d.req) + '</b></p><h4>Interactions</h4>' + ixHtml();
+    }
+    $('view').innerHTML = '<p><button class="ghost" id="back0">Back to list</button></p><div class="card"><h2 style="margin:0">' + esc(d.name) + '</h2><span class="mu">' + esc(d.market) + (d.subMarket ? ', ' + esc(d.subMarket) : '') + ' &middot; Step ' + (s + 1) + ' of 3</span>' +
+      (AP.status === 'Returned to Loans Officer' ? '<div class="card no" style="margin-top:10px">This application was returned for correction.</div>' : '') +
+      '<div class="steps">' + [0, 1, 2].map(function (i) { return '<span class="' + (i <= s ? 'on' : '') + '"></span>'; }).join('') + '</div>' + b +
+      '<div class="err" id="oerr"></div><div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' + (s ? '<button class="ghost" id="obk">Back</button>' : '') + '<button class="ghost" id="osv">Save draft</button>' + (s < 2 ? '<button id="onx">Next</button>' : '<button id="osub">Send to Branch Manager</button>') + '</div></div>';
+    $('back0').onclick = function () { saveStep().then(function (ok) { if (ok) appList(); }); };
+    if ($('obk')) $('obk').onclick = function () { saveStep().then(function (ok) { if (ok) { STEP--; reload(); } }); };
+    if ($('onx')) $('onx').onclick = function () { saveStep().then(function (ok) { if (ok) { STEP++; reload(); } }); };
+    $('osv').onclick = function () { saveStep().then(function (ok) { if (ok) { $('oerr').style.color = '#2f6b00'; $('oerr').textContent = 'Saved.'; } }); };
+    if ($('osub')) $('osub').onclick = function () {
+      $('osub').disabled = true; $('oerr').style.color = ''; $('oerr').textContent = '';
+      call('onboard.submit', { applicationId: AP.applicationId }).then(function (r) {
+        if (!r.ok) { $('osub').disabled = false; $('oerr').textContent = eMsg(r); return; }
+        $('view').innerHTML = '<div class="card ok"><b>Sent to the Branch Manager.</b><br>You will see it under My applications while it is verified.</div><p><button id="bk2">Back to onboarding</button></p>'; $('bk2').onclick = appList;
+      });
+    };
+    document.querySelectorAll('input[type=file][data-k]').forEach(function (f) {
+      f.onchange = function () {
+        var file = f.files[0]; if (!file) return; var k = f.dataset.k, st = $('ps-' + k);
+        st.className = 'mu'; st.textContent = 'Uploading...';
+        shrink(file, 1000, 0.65).then(function (img) { return call('onboard.photo', { applicationId: AP.applicationId, key: k, image: img }); }).then(function (r) {
+          if (!r.ok) { st.className = 'miss'; st.textContent = eMsg(r); return; }
+          if (AP.photos.indexOf(k) < 0) AP.photos.push(k); st.className = 'done'; st.textContent = 'Added';
+        }).catch(function (e) { st.className = 'miss'; st.textContent = e.message || 'Could not upload. Try again.'; });
+      };
+    });
+    bindIx();
+  }
+
+  function saveStep() {
+    var fields = {}; document.querySelectorAll('[data-f]').forEach(function (e) { fields[e.dataset.f] = e.value; });
+    $('oerr').style.color = ''; $('oerr').textContent = '';
+    if (!Object.keys(fields).length) return Promise.resolve(true);
+    return call('onboard.save', { applicationId: AP.applicationId, fields: fields }).then(function (r) {
+      if (!r.ok) { $('oerr').textContent = eMsg(r); return false; }
+      Object.keys(fields).forEach(function (k) { AP.data[k] = fields[k]; }); return true;
+    });
+  }
+  function reload() { call('onboard.get', { applicationId: AP.applicationId }).then(function (g) { if (g.ok) { AP = g.data; } wizard(); window.scrollTo(0, 0); }); }
+
+  // ----- read only (Collections Officer, Branch Manager, Super Admin, and the Loans Officer after sending) -----
+  function readView() {
+    var d = AP.data;
+    function kv(keys) { return '<dl class="kv">' + keys.map(function (k) { return '<dt>' + LAB[k] + '</dt><dd>' + esc(/^(pm|dm|r1p|r2p)$/.test(k) ? showPhone(d[k]) : (/^(xf|xr|xs|xo|sales|stock|bx|ol|req)$/.test(k) ? kes(d[k]) : (d[k] || '-'))) + '</dd>'; }).join('') + '</dl>'; }
+    function pbtn(list) { return '<div class="chips">' + list.filter(function (p) { return AP.photos.indexOf(p[0]) >= 0; }).map(function (p) { return '<button class="ghost" data-pv="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>'; }
+    var a = AP.affordability;
+    $('view').innerHTML = '<p><button class="ghost" id="back0">Back to list</button></p><div class="card"><div class="top" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 style="margin:0">' + esc(d.name) + '</h2><span class="badge">' + esc(AP.status) + '</span></div>' +
+      '<span class="mu">' + esc(d.market) + (d.subMarket ? ', ' + esc(d.subMarket) : '') + '</span>' +
+      '<h3>Personal profile</h3>' + kv(['name', 'idno', 'pm', 'dm', 'home']) + '<h4>Identity photos</h4>' + pbtn(PL) +
+      '<h3>Referees</h3>' + kv(['r1n', 'r1p', 'r2n', 'r2p']) + '<p class="mu" style="font-size:13px">Never tell a referee about the loan, the amount or the application.</p>' +
+      '<h3>Business profile</h3>' + kv(['bn', 'bt', 'bo', 'bp', 'bd']) + '<h4>Business photos</h4>' + pbtn(BL) + '<h4>Documents</h4>' + pbtn(DL) +
+      '<div id="pvbox"></div><h3>Monthly figures</h3>' + kv(['sales', 'stock', 'bx', 'ol', 'xf', 'xr', 'xs', 'xo']) +
+      '<table class="calc"><tr class="t"><td>Affordability</td><td class="n">' + kes(a.result) + '</td></tr></table>' + '<h3>Request</h3>' + kv(['req']) +
+      '<h3>Interactions</h3>' + (has('interactions.add') ? ixHtml() : AP.interactions.map(function (i) { return '<div class="ix"><b>' + esc(i.category) + '</b> <span class="mu">' + esc(i.by) + ', ' + esc(i.role) + '</span><br>' + esc(i.text) + '</div>'; }).join('')) + '</div>';
+    $('back0').onclick = appList;
+    document.querySelectorAll('[data-pv]').forEach(function (b) {
+      b.onclick = function () {
+        b.disabled = true; call('onboard.photoView', { applicationId: AP.applicationId, key: b.dataset.pv }).then(function (r) {
+          b.disabled = false; $('pvbox').innerHTML = r.ok ? '<p><b>' + esc(b.textContent) + '</b></p><img class="prev" alt="' + esc(b.textContent) + '" src="' + r.data.dataUrl + '">' : '<div class="err">' + esc(eMsg(r)) + '</div>';
+        });
+      };
+    });
+    bindIx();
   }
 
   window.onload = function () {
