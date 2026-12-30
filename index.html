@@ -100,6 +100,7 @@
     if (has('leads.list')) tabs.push(['leads', 'Leads']);
     if (has('onboard.start')) tabs.push(['onboarding', 'Onboarding']);
     else if (has('onboard.list')) tabs.push(['applications', 'Applications']);
+    if (has('verify.queue')) tabs.push(['verify', has('verify.decide') ? 'Verification' : 'Pre-verification']);
     if (has('markets.add')) tabs.push(['markets', 'Markets']);
     if (has('users.list')) tabs.push(['users', 'People']);
     if (has('admins.rights')) tabs.push(['admins', 'Administrators']);
@@ -116,6 +117,7 @@
     if (p === 'leads') return leadsView();
     if (p === 'markets') return marketsView();
     if (p === 'onboarding' || p === 'applications') return appList();
+    if (p === 'verify') return verifyQueue();
     Promise.all([call('users.list'), call('meta')]).then(function (a) {
       var r = a[0]; if (a[1].ok) META = a[1].data;
       if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(r.error) + '</div>'; return; }
@@ -350,6 +352,7 @@
   function eMsg(r) { return String(r.error || '').replace(/^[A-Z_]+: /, ''); }
 
   function appList() {
+    VQ = false; AP = null;
     $('view').innerHTML = '<p class="mu">Loading...</p>';
     call('onboard.list').then(function (r) {
       if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div>'; return; }
@@ -395,7 +398,7 @@
       $('ixa').disabled = true; $('ixe').textContent = '';
       call('interactions.add', { subjectType: 'Application', subjectId: AP.applicationId, category: $('ixc').value, text: $('ixt').value }).then(function (r) {
         if (!r.ok) { $('ixa').disabled = false; $('ixe').textContent = eMsg(r); return; }
-        call('onboard.get', { applicationId: AP.applicationId }).then(function (g) { AP = g.data; drawApp(); });
+        call('onboard.get', { applicationId: AP.applicationId }).then(function (g) { var t = AP.ticks; AP = g.data; AP.ticks = t; drawApp(); });
       });
     };
   }
@@ -430,7 +433,7 @@
         '<p class="mu" style="font-size:13px">Requested: <b>' + kes(d.req) + '</b></p><h4>Interactions</h4>' + ixHtml();
     }
     $('view').innerHTML = '<p><button class="ghost" id="back0">Back to list</button></p><div class="card"><h2 style="margin:0">' + esc(d.name) + '</h2><span class="mu">' + esc(d.market) + (d.subMarket ? ', ' + esc(d.subMarket) : '') + ' &middot; Step ' + (s + 1) + ' of 3</span>' +
-      (AP.status === 'Returned to Loans Officer' ? '<div class="card no" style="margin-top:10px">This application was returned for correction.</div>' : '') +
+      (AP.status === 'Returned to Loans Officer' ? '<div class="card no" style="margin-top:10px"><b>Returned by ' + esc(AP.returnedBy) + '</b><br>' + esc(AP.returnReason) + '</div>' : '') +
       '<div class="steps">' + [0, 1, 2].map(function (i) { return '<span class="' + (i <= s ? 'on' : '') + '"></span>'; }).join('') + '</div>' + b +
       '<div class="err" id="oerr"></div><div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' + (s ? '<button class="ghost" id="obk">Back</button>' : '') + '<button class="ghost" id="osv">Save draft</button>' + (s < 2 ? '<button id="onx">Next</button>' : '<button id="osub">Send to Branch Manager</button>') + '</div></div>';
     $('back0').onclick = function () { saveStep().then(function (ok) { if (ok) appList(); }); };
@@ -482,7 +485,11 @@
       '<div id="pvbox"></div><h3>Monthly figures</h3>' + kv(['sales', 'stock', 'bx', 'ol', 'xf', 'xr', 'xs', 'xo']) +
       '<table class="calc"><tr class="t"><td>Affordability</td><td class="n">' + kes(a.result) + '</td></tr></table>' + '<h3>Request</h3>' + kv(['req']) +
       '<h3>Interactions</h3>' + (has('interactions.add') ? ixHtml() : AP.interactions.map(function (i) { return '<div class="ix"><b>' + esc(i.category) + '</b> <span class="mu">' + esc(i.by) + ', ' + esc(i.role) + '</span><br>' + esc(i.text) + '</div>'; }).join('')) + '</div>';
-    $('back0').onclick = appList;
+    $('back0').onclick = VQ ? verifyQueue : appList;
+    var tr = '<h3>Audit trail</h3>' + (AP.trail.map(function (x) { return '<div class="ix"><b>' + esc(x.from) + ' to ' + esc(x.to) + '</b> <span class="mu">' + esc(x.by) + ', ' + esc(x.role) + ', ' + esc(String(x.at).slice(0, 16).replace('T', ' ')) + '</span><br>' + esc(x.reason) + '</div>'; }).join('') || '<p class="mu">Nothing yet.</p>');
+    var vp = AP.verify ? verifyPanel() : '';
+    var tail = document.createElement('div'); tail.innerHTML = tr + vp; $('view').firstChild.nextSibling.appendChild(tail);
+    if (AP.verify) bindVerify();
     document.querySelectorAll('[data-pv]').forEach(function (b) {
       b.onclick = function () {
         b.disabled = true; call('onboard.photoView', { applicationId: AP.applicationId, key: b.dataset.pv }).then(function (r) {
@@ -491,6 +498,47 @@
       };
     });
     bindIx();
+  }
+
+  // ---------- Verification (Branch Manager and Verification Agent) ----------
+  var VQ = false;
+  function ago(iso) {
+    var m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    return m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' days';
+  }
+  function verifyQueue() {
+    VQ = true; AP = null;
+    $('view').innerHTML = '<p class="mu">Loading...</p>';
+    call('verify.queue').then(function (r) {
+      if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div>'; return; }
+      var va = has('verify.decide');
+      $('view').innerHTML = '<h2 style="margin:0 0 12px">' + (va ? 'Verification' : 'Pre-verification') + ' queue (' + r.data.length + ')</h2><p class="mu" style="margin:0 0 10px">Earliest first. Open one to see everything the Loans Officer captured.</p>' +
+        (r.data.map(function (a) { return '<div class="lead"><div class="top"><div><b>' + esc(a.name) + '</b><br><span class="mu">' + esc(a.market) + (a.subMarket ? ', ' + esc(a.subMarket) : '') + ' &middot; requested ' + kes(a.requested) + '</span></div><span class="badge">Waiting ' + esc(ago(a.since)) + '</span></div><div class="mu" style="font-size:13px">' + a.interactions + ' interaction(s) recorded</div><div><button data-vq="' + esc(a.applicationId) + '">Open</button></div></div>'; }).join('') || '<div class="card mu">Nothing is waiting for you.</div>');
+      document.querySelectorAll('[data-vq]').forEach(function (b) { b.onclick = function () { openApp(b.dataset.vq); }; });
+    });
+  }
+  function verifyPanel() {
+    var v = AP.verify; AP.ticks = AP.ticks || [];
+    return '<div class="card" style="margin-top:16px;border-color:var(--br)"><h3 style="margin-top:0">' + (v.role === 'VA' ? 'Verification' : 'Pre-verification') + '</h3>' +
+      v.checks.map(function (c, i) { return '<label class="ck" style="font-weight:400"><input type="checkbox" data-ck="' + i + '"' + (AP.ticks[i] ? ' checked' : '') + '> <span>' + esc(c) + '</span></label>'; }).join('') +
+      '<p class="mu" style="font-size:13px">Record your own interaction above before you pass it on.</p>' +
+      (v.role === 'VA' ? '<label>Approved amount (KES)<input id="vamt" type="number" inputmode="numeric" value="' + esc(AP.data.req) + '"></label><p class="mu" style="font-size:13px;margin:6px 0 0">A new customer can borrow KES ' + v.minAmount.toLocaleString('en-KE') + ' to ' + v.maxAmount.toLocaleString('en-KE') + ', and no more than the amount requested. Approving is final and puts the loan in the disbursement queue.</p>' : '') +
+      '<label style="margin-top:10px">Reason (needed to return or decline)<textarea id="vrs" rows="2"></textarea></label><div class="err" id="verr"></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button data-vo="Pass">' + (v.role === 'VA' ? 'Approve for disbursement' : 'Request verification') + '</button><button class="ghost" data-vo="Return">Return to Loans Officer</button>' + (v.canDecline ? '<button class="ghost" data-vo="Decline" style="color:var(--bad)">Decline</button>' : '') + '</div></div>';
+  }
+  function bindVerify() {
+    document.querySelectorAll('[data-ck]').forEach(function (c) { c.onchange = function () { AP.ticks[+c.dataset.ck] = c.checked; }; });
+    document.querySelectorAll('[data-vo]').forEach(function (b) {
+      b.onclick = function () {
+        var o = b.dataset.vo, checks = AP.verify.checks.map(function (x, i) { return !!AP.ticks[i]; }), err = $('verr');
+        if (o === 'Decline' && !window.confirm('Decline this application? This cannot be undone.')) return;
+        err.textContent = ''; document.querySelectorAll('[data-vo]').forEach(function (x) { x.disabled = true; });
+        call(AP.verify.role === 'VA' ? 'verify.decide' : 'verify.preverify', { applicationId: AP.applicationId, outcome: o, checks: checks, reason: $('vrs').value, approvedAmount: $('vamt') ? $('vamt').value : '' }).then(function (r) {
+          if (!r.ok) { document.querySelectorAll('[data-vo]').forEach(function (x) { x.disabled = false; }); err.textContent = eMsg(r); return; }
+          AP = null; $('view').innerHTML = '<div class="card ok"><b>Recorded: ' + esc(r.data.status) + '.</b></div><p><button id="vbk">Back to the queue</button></p>'; $('vbk').onclick = verifyQueue;
+        });
+      };
+    });
   }
 
   window.onload = function () {
