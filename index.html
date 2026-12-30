@@ -101,6 +101,7 @@
     if (has('onboard.start')) tabs.push(['onboarding', 'Onboarding']);
     else if (has('onboard.list')) tabs.push(['applications', 'Applications']);
     if (has('verify.queue')) tabs.push(['verify', has('verify.decide') ? 'Verification' : 'Pre-verification']);
+    if (has('disburse.queue')) tabs.push(['disb', 'Disbursements']);
     if (has('markets.add')) tabs.push(['markets', 'Markets']);
     if (has('users.list')) tabs.push(['users', 'People']);
     if (has('admins.rights')) tabs.push(['admins', 'Administrators']);
@@ -118,6 +119,7 @@
     if (p === 'markets') return marketsView();
     if (p === 'onboarding' || p === 'applications') return appList();
     if (p === 'verify') return verifyQueue();
+    if (p === 'disb') return disbQueue();
     Promise.all([call('users.list'), call('meta')]).then(function (a) {
       var r = a[0]; if (a[1].ok) META = a[1].data;
       if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(r.error) + '</div>'; return; }
@@ -538,6 +540,54 @@
           AP = null; $('view').innerHTML = '<div class="card ok"><b>Recorded: ' + esc(r.data.status) + '.</b></div><p><button id="vbk">Back to the queue</button></p>'; $('vbk').onclick = verifyQueue;
         });
       };
+    });
+  }
+
+  // ---------- Disbursements (Operations Administrator with the disburse right) ----------
+  function nowLocal() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
+
+  function disbQueue() {
+    $('view').innerHTML = '<p class="mu">Loading...</p>';
+    call('disburse.queue').then(function (r) {
+      if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div>'; return; }
+      var w = r.data.waiting, rc = r.data.recent;
+      $('view').innerHTML = '<h2 style="margin:0 0 6px">Disbursements</h2><p class="mu" style="margin:0 0 12px">Manual mode: you send the money in M-Pesa, then record the reference here. Nothing is sent automatically.</p>' +
+        '<div class="card"><h3 style="margin:0 0 6px">Waiting to be sent (' + w.length + ')</h3>' +
+        (w.map(function (a) { return '<div class="lead"><div class="top"><div><b>' + esc(a.name) + '</b><br><span class="mu">Send to ' + esc(showPhone(a.sendTo)) + '</span></div><span class="badge">' + kes(a.approved) + '</span></div>' +
+          '<div class="mu" style="font-size:13px">Approved ' + esc(ago(a.since)) + ' ago' + (a.failed ? ' &middot; ' + a.failed + ' failed attempt(s)' : '') + '</div><div><button data-dq="' + esc(a.applicationId) + '">Open</button></div></div>'; }).join('') || '<p class="mu" style="margin:6px 0 0">Nothing is waiting.</p>') + '</div>' +
+        '<div class="card" style="margin-top:14px"><h3 style="margin:0 0 6px">Recently disbursed</h3>' +
+        (rc.map(function (a) { return '<div class="lead"><div class="top"><div><b>' + esc(a.name) + '</b><br><span class="mu">' + esc(a.loanId) + '</span></div><span class="badge Cold">' + kes(a.approved) + '</span></div><div><button class="ghost" data-dq="' + esc(a.applicationId) + '">Open</button></div></div>'; }).join('') || '<p class="mu" style="margin:6px 0 0">None yet.</p>') + '</div>';
+      document.querySelectorAll('[data-dq]').forEach(function (b) { b.onclick = function () { disbDetail(b.dataset.dq); }; });
+    });
+  }
+
+  function disbDetail(id) {
+    $('view').innerHTML = '<p class="mu">Loading...</p>';
+    call('disburse.get', { applicationId: id }).then(function (r) {
+      if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div><p><button id="dbk0" class="ghost">Back</button></p>'; $('dbk0').onclick = disbQueue; return; }
+      var d = r.data;
+      var att = d.attempts.map(function (t) { return '<div class="ix"><b>Attempt ' + t.attempt + ': ' + esc(t.outcome) + (t.mpesaRef ? ', ' + esc(t.mpesaRef) : '') + '</b> <span class="mu">' + esc(t.by) + ', ' + esc(String(t.at).slice(0, 16).replace('T', ' ')) + '</span><br>' + (t.outcome === 'Failed' ? esc(t.note) : kes(t.amount) + ' sent') + '</div>'; }).join('') || '<p class="mu">No attempts yet.</p>';
+      var form = d.canRecord ? '<ol style="padding-left:20px;margin:0 0 14px"><li>Check that the M-Pesa name registered on <b>' + esc(showPhone(d.sendTo)) + '</b> matches <b>' + esc(d.name) + '</b>.</li><li>Send <b>' + kes(d.approved) + '</b> in M-Pesa. Send the full amount: no fee is taken now.</li><li>Record the reference below.</li></ol>' +
+        '<div class="stack"><label>M-Pesa reference<input id="dr" maxlength="10" autocomplete="off" placeholder="For example SKQ3A91XZ2" style="text-transform:uppercase"></label><label>Amount sent (KES)<input id="da" type="number" inputmode="numeric" value="' + d.approved + '"></label>' +
+        '<label>Date and time sent<input id="dw" type="datetime-local" value="' + nowLocal() + '"></label><label>Note (needed if the attempt failed)<textarea id="dn" rows="2" placeholder="What went wrong, for example the number is not registered for M-Pesa"></textarea></label></div><div class="err" id="de"></div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="dok">Confirm disbursement</button><button class="ghost" id="dfail">Record a failed attempt</button></div>'
+        : (d.status === 'Disbursed' ? '<div class="card ok"><b>Disbursed.</b><br>Loan ' + esc(d.loanId) + '. The customer is now active.</div>' : '<p class="mu">You can view this but not record it.</p>');
+      $('view').innerHTML = '<p><button class="ghost" id="dbk">Back to disbursements</button></p><div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 style="margin:0">' + esc(d.name) + '</h2><span class="badge">' + esc(d.status) + '</span></div>' +
+        '<dl class="kv"><dt>Approved amount</dt><dd>' + kes(d.approved) + '</dd><dt>Customer type</dt><dd>' + esc(d.customerType) + '</dd><dt>Send to</dt><dd>' + esc(showPhone(d.sendTo)) + '</dd><dt>Market</dt><dd>' + esc(d.market) + ', Pair ' + esc(d.pair) + '</dd></dl>' +
+        (d.sameNumber ? '' : '<p class="no" style="padding:8px 12px;border-radius:8px">The disbursement number differs from the primary number (' + esc(showPhone(d.primary)) + '). Check the M-Pesa name carefully.</p>') +
+        (d.registrationFee ? '<p class="mu" style="font-size:13px">The KES ' + d.registrationFee + ' registration fee is collected while the customer repays. It is not deducted now.</p>' : '') +
+        '<h3>Attempts</h3>' + att + '<h3>' + (d.canRecord ? 'Record the disbursement' : 'Disbursement') + '</h3>' + form + '</div>';
+      $('dbk').onclick = disbQueue;
+      function send(outcome) {
+        var err = $('de'); err.textContent = ''; $('dok').disabled = true; $('dfail').disabled = true;
+        var when = $('dw').value ? new Date($('dw').value).toISOString() : '';
+        call('disburse.record', { applicationId: id, outcome: outcome, mpesaRef: $('dr').value, amount: $('da').value, sentAt: when, note: $('dn').value }).then(function (x) {
+          if (!x.ok) { $('dok').disabled = false; $('dfail').disabled = false; err.textContent = eMsg(x); return; }
+          if (outcome === 'Failed') { disbDetail(id); return; }
+          $('view').innerHTML = '<div class="card ok"><b>Disbursed.</b><br>Loan ' + esc(x.data.loanId) + ' created. Total due ' + kes(x.data.totalDue) + ' on ' + esc(x.data.dueDate) + '.</div><p><button id="dbk3">Back to disbursements</button></p>'; $('dbk3').onclick = disbQueue;
+        });
+      }
+      if ($('dok')) { $('dok').onclick = function () { send('Success'); }; $('dfail').onclick = function () { send('Failed'); }; }
     });
   }
 
