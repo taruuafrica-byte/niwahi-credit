@@ -27,6 +27,7 @@
   .scroll{overflow-x:auto}
   form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
   label{display:grid;gap:5px;font-weight:600;font-size:14px}
+  textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;width:100%;resize:vertical;background:#fff}
   input,select{font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff}
   .ck{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:6px 0}
   .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--soft);font-size:12px;font-weight:600}
@@ -48,6 +49,64 @@
   .consent{background:var(--soft);border-radius:10px;padding:12px;font-size:14px}
   .radio{display:flex;gap:16px;flex-wrap:wrap}.radio label{display:flex;gap:6px;align-items:center;font-weight:400}
   img.prev{max-width:min(100%,420px);border-radius:10px;border:1px solid var(--line)}
+  /* ---- customer workspace ---- */
+  main{max-width:1040px}
+  .cw-head{background:linear-gradient(135deg,#B80065 0%,#8b0a56 100%);color:#fff;border-radius:20px;padding:22px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px rgba(184,0,101,.22)}
+  .cw-av{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:22px;font-weight:700;letter-spacing:.5px;flex:none}
+  .cw-head h2{margin:0;font-size:24px;color:#fff}
+  .cw-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .cw-meta span{background:rgba(255,255,255,.16);padding:4px 11px;border-radius:999px;font-size:13px}
+  .cw-tabs{display:flex;gap:6px;overflow-x:auto;margin:16px 0 4px;padding:4px;background:var(--soft);border-radius:14px;position:sticky;top:0;z-index:5;scrollbar-width:none}
+  .cw-tabs::-webkit-scrollbar{display:none}
+  .cw-tabs button{background:transparent;color:var(--mu);padding:9px 16px;border-radius:10px;white-space:nowrap;position:relative}
+  .cw-tabs button.on{background:#fff;color:var(--br);box-shadow:0 2px 8px rgba(30,20,60,.1)}
+  .cw-tabs button i{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--br)}
+  .kc{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.03),0 10px 28px rgba(30,20,60,.05)}
+  .kc h3{margin:0 0 14px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);font-weight:700}
+  .cg{display:grid;gap:16px;margin-top:16px}.cg.c2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}.cg.c3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .hero{display:grid;grid-template-columns:230px 1fr;gap:26px;align-items:center}
+  @media(max-width:640px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.hero .facts{justify-items:center}}
+  .donut{position:relative;width:200px;height:200px}.donut svg{transform:rotate(-90deg)}
+  .donut .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+  .donut .mid b{font-size:40px;line-height:1;color:var(--tx)}.donut .mid span{font-size:12px;color:var(--mu);margin-top:4px;text-transform:uppercase;letter-spacing:.08em}
+  .donut circle.arc{transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
+  .facts{display:grid;gap:14px}
+  .big{font-size:30px;font-weight:800;letter-spacing:-.5px}
+  .lbl{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:700;background:var(--soft);color:var(--tx)}
+  .chip.good{background:#e8f5d4;color:#3d6400}.chip.warn{background:#fdf0cf;color:#7a5500}.chip.bad{background:#fde1e1;color:#a01818}.chip.brand{background:#fbe0ee;color:var(--br)}
+  .tl2{position:relative;height:10px;border-radius:99px;background:#efebf3;margin:10px 0 6px}.tl2 i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#82BC00,#B80065)}
+  .tl2 s{position:absolute;top:-4px;width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--br);transform:translateX(-50%)}
+  .split{display:flex;gap:18px;flex-wrap:wrap}.split>div{min-width:90px}.split b{display:block;font-size:16px}
+  .jr{display:flex;align-items:center;gap:0;margin:6px 0 4px;overflow-x:auto;padding:6px 2px}
+  .jr div{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:96px;font-size:12px;color:var(--mu);text-align:center}
+  .jr div u{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#efebf3;color:var(--mu);text-decoration:none;font-weight:700}
+  .jr div.d u{background:var(--ac);color:#fff}.jr div.n u{background:var(--br);color:#fff;box-shadow:0 0 0 5px #fbe0ee}.jr div.n{color:var(--tx);font-weight:700}
+  .jr em{flex:1;height:3px;background:#efebf3;min-width:16px}.jr em.d{background:var(--ac)}
+  .row2{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.row2:last-child{border:0}.row2 span:first-child{color:var(--mu)}.row2 b{text-align:right}
+  .afford{display:grid;gap:10px}.afford .ar{display:grid;grid-template-columns:130px 1fr 100px;gap:10px;align-items:center;font-size:14px}
+  .afford .ar span:last-child{text-align:right;font-weight:600}.ab{height:10px;border-radius:99px;background:#efebf3;overflow:hidden}.ab i{display:block;height:100%;border-radius:99px}
+  .afford .tot{display:flex;justify-content:space-between;align-items:baseline;padding-top:12px;border-top:2px solid var(--line);margin-top:4px}
+  .seg{display:inline-flex;background:var(--soft);padding:4px;border-radius:12px;gap:4px;flex-wrap:wrap;margin-top:16px}
+  .seg button{background:transparent;color:var(--mu);padding:8px 14px;border-radius:9px}.seg button.on{background:#fff;color:var(--br);box-shadow:0 2px 6px rgba(30,20,60,.1)}
+  .ptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .pt{border:1px solid var(--line);border-radius:14px;padding:16px 12px;display:grid;justify-items:center;gap:8px;background:#fff;color:var(--tx);font-weight:600;cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .pt:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(30,20,60,.1)}.pt svg{color:var(--br)}.pt small{color:var(--mu);font-weight:500}
+  .pt.no{border-style:dashed;background:var(--soft);color:var(--mu);cursor:default;box-shadow:none;transform:none}.pt.no svg{color:#b9b3c4}
+  .refc{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px}
+  .refc .av{width:42px;height:42px;border-radius:50%;background:#fbe0ee;color:var(--br);display:grid;place-items:center;font-weight:700;flex:none}
+  .refc a{color:var(--br);font-weight:600;text-decoration:none}
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+  table.t2{width:100%;border-collapse:collapse;min-width:860px}table.t2 th{background:var(--soft);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);padding:11px 12px;text-align:left}
+  table.t2 td{white-space:nowrap;padding:12px;border-bottom:1px solid var(--line);font-size:14px}table.t2 tr:last-child td{border:0}table.t2 td.n,table.t2 th.n{text-align:right;font-variant-numeric:tabular-nums}
+  table.t2 tbody tr:hover{background:#fcfbfd}
+  .lh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .empty{text-align:center;padding:34px 12px;color:var(--mu)}.empty svg{color:#cfc8d8;margin-bottom:8px}
+  .alertc{background:linear-gradient(135deg,#fff5fa,#fbe0ee);border:1px solid #f2bdd8;border-radius:16px;padding:16px 18px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+  .modal{position:fixed;inset:0;background:rgba(20,10,30,.72);display:grid;place-items:center;z-index:50;padding:18px}
+  .modal div{background:#fff;border-radius:18px;padding:14px;max-width:min(94vw,780px);max-height:92vh;overflow:auto}.modal img{max-width:100%;border-radius:10px;display:block}
+  .tm{position:relative;padding-left:22px;margin-top:6px}.tm:before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .tm div{position:relative;margin:0 0 14px}.tm div:before{content:"";position:absolute;left:-21px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--br);box-shadow:0 0 0 3px #fbe0ee}
 </style>
 </head>
 <body>
@@ -350,6 +409,7 @@
     xf: 'Food (monthly)', xr: 'Rent (monthly)', xs: 'School fees (monthly)', xo: 'Other personal (monthly)', bn: 'Business name', bt: 'Business type', bo: 'Ownership', bp: 'Licence or permit', bd: 'Directions to the business',
     sales: 'Sales (monthly)', stock: 'Stock bought (monthly)', bx: 'Business expenses (monthly)', ol: 'Other loan repayments (monthly)', req: 'Requested amount' };
   var CATS = ['Onboarding visit', 'Product training', 'Confirmation call', 'Follow-up call', 'Referee call', 'Payment reminder', 'Promise to pay', 'Collections follow-up', 'Retention call', 'Other'];
+  function sl(st) { return st === 'Approved' ? 'Approved, awaiting disbursement' : st; }
   function kes(n) { return 'KES ' + Number(n || 0).toLocaleString('en-KE'); }
   function eMsg(r) { return String(r.error || '').replace(/^[A-Z_]+: /, ''); }
 
@@ -365,7 +425,7 @@
           (hot.map(function (l) { return '<div class="lead"><div class="top"><div><b>' + esc(l.name) + '</b><br><span class="mu">' + esc(showPhone(l.phone)) + ' &middot; ' + esc(l.market) + (l.subMarket ? ', ' + esc(l.subMarket) : '') + '</span></div><button data-st="' + esc(l.leadId) + '">Start onboarding</button></div><div class="err" id="se-' + esc(l.leadId) + '"></div></div>'; }).join('') || '<p class="mu" style="margin:6px 0 0">No Hot leads are waiting. Rate a lead Hot to bring it here.</p>') + '</div>';
       }
       h += '<div class="card" style="margin-top:14px"><h3 style="margin:0 0 6px">' + (canStart ? 'My applications' : 'Applications') + ' (' + apps.length + ')</h3>' +
-        (apps.map(function (a) { return '<div class="lead"><div class="top"><div><b>' + esc(a.name) + '</b><br><span class="mu">' + esc(showPhone(a.phone)) + ' &middot; ' + esc(a.market) + '</span></div><span class="badge">' + esc(a.status) + '</span></div>' +
+        (apps.map(function (a) { return '<div class="lead"><div class="top"><div><b>' + esc(a.name) + '</b><br><span class="mu">' + esc(showPhone(a.phone)) + ' &middot; ' + esc(a.market) + '</span></div><span class="badge">' + esc(sl(a.status)) + '</span></div>' +
           '<div class="bar"><i style="width:' + a.pct + '%"></i></div><div class="mu" style="font-size:13px">' + a.pct + '% complete' + (a.requested ? ' &middot; requested ' + kes(a.requested) : '') + '</div><div><button data-op="' + esc(a.applicationId) + '">' + (canStart && (a.status === 'Draft' || a.status === 'Returned to Loans Officer') ? 'Continue' : 'Open') + '</button></div></div>'; }).join('') || '<p class="mu" style="margin:6px 0 0">Nothing here yet.</p>') + '</div>';
       $('view').innerHTML = h;
       document.querySelectorAll('[data-st]').forEach(function (b) {
@@ -380,6 +440,7 @@
   }
 
   function openApp(id) {
+    CL = null; CTAB = 'home'; BTAB = 'category';
     $('view').innerHTML = '<p class="mu">Loading...</p>';
     call('onboard.get', { applicationId: id }).then(function (r) {
       if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div><p><button class="ghost" id="bk">Back</button></p>'; $('bk').onclick = appList; return; }
@@ -390,7 +451,7 @@
   function drawApp() { return AP.canEdit ? wizard() : readView(); }
 
   function ixHtml() {
-    return (AP.interactions.map(function (i) { return '<div class="ix"><b>' + esc(i.category) + '</b> <span class="mu">' + esc(i.by) + ', ' + esc(i.role) + ', ' + esc(String(i.at).slice(0, 16).replace('T', ' ')) + '</span><br>' + esc(i.text) + '</div>'; }).join('') || '<p class="mu">No interactions recorded yet.</p>') +
+    return (AP.interactions.map(function (i) { return '<div class="ix"><b>' + esc(i.category) + '</b> <span class="mu">' + esc(i.by) + ', ' + esc(i.role) + ', ' + fdt(i.at) + '</span><br>' + esc(i.text) + '</div>'; }).join('') || '<p class="mu">No interactions recorded yet.</p>') +
       '<div class="stack" style="margin-top:10px"><label>Category<select id="ixc">' + CATS.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></label>' +
       '<label>What happened<textarea id="ixt" rows="3" placeholder="Describe the visit or call and what you confirmed."></textarea></label><div class="err" id="ixe"></div><div><button id="ixa" class="ghost">Add interaction</button></div></div>';
   }
@@ -474,33 +535,165 @@
   function reload() { call('onboard.get', { applicationId: AP.applicationId }).then(function (g) { if (g.ok) { AP = g.data; } wizard(); window.scrollTo(0, 0); }); }
 
   // ----- read only (Collections Officer, Branch Manager, Super Admin, and the Loans Officer after sending) -----
-  function readView() {
-    var d = AP.data;
-    function kv(keys) { return '<dl class="kv">' + keys.map(function (k) { return '<dt>' + LAB[k] + '</dt><dd>' + esc(/^(pm|dm|r1p|r2p)$/.test(k) ? showPhone(d[k]) : (/^(xf|xr|xs|xo|sales|stock|bx|ol|req)$/.test(k) ? kes(d[k]) : (d[k] || '-'))) + '</dd>'; }).join('') + '</dl>'; }
-    function pbtn(list) { return '<div class="chips">' + list.filter(function (p) { return AP.photos.indexOf(p[0]) >= 0; }).map(function (p) { return '<button class="ghost" data-pv="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>'; }
-    var a = AP.affordability;
-    $('view').innerHTML = '<p><button class="ghost" id="back0">Back to list</button></p><div class="card"><div class="top" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 style="margin:0">' + esc(d.name) + '</h2><span class="badge">' + esc(AP.status) + '</span></div>' +
-      '<span class="mu">' + esc(d.market) + (d.subMarket ? ', ' + esc(d.subMarket) : '') + '</span>' +
-      '<h3>Personal profile</h3>' + kv(['name', 'idno', 'pm', 'dm', 'home']) + '<h4>Identity photos</h4>' + pbtn(PL) +
-      '<h3>Referees</h3>' + kv(['r1n', 'r1p', 'r2n', 'r2p']) + '<p class="mu" style="font-size:13px">Never tell a referee about the loan, the amount or the application.</p>' +
-      '<h3>Business profile</h3>' + kv(['bn', 'bt', 'bo', 'bp', 'bd']) + '<h4>Business photos</h4>' + pbtn(BL) + '<h4>Documents</h4>' + pbtn(DL) +
-      '<div id="pvbox"></div><h3>Monthly figures</h3>' + kv(['sales', 'stock', 'bx', 'ol', 'xf', 'xr', 'xs', 'xo']) +
-      '<table class="calc"><tr class="t"><td>Affordability</td><td class="n">' + kes(a.result) + '</td></tr></table>' + '<h3>Request</h3>' + kv(['req']) +
-      '<h3>Interactions</h3>' + (has('interactions.add') ? ixHtml() : AP.interactions.map(function (i) { return '<div class="ix"><b>' + esc(i.category) + '</b> <span class="mu">' + esc(i.by) + ', ' + esc(i.role) + '</span><br>' + esc(i.text) + '</div>'; }).join('')) + '</div>';
-    $('back0').onclick = VQ ? verifyQueue : appList;
-    var tr = '<h3>Audit trail</h3>' + (AP.trail.map(function (x) { return '<div class="ix"><b>' + esc(x.from) + ' to ' + esc(x.to) + '</b> <span class="mu">' + esc(x.by) + ', ' + esc(x.role) + ', ' + esc(String(x.at).slice(0, 16).replace('T', ' ')) + '</span><br>' + esc(x.reason) + '</div>'; }).join('') || '<p class="mu">Nothing yet.</p>');
-    var vp = AP.verify ? verifyPanel() : '';
-    var tail = document.createElement('div'); tail.innerHTML = tr + vp; $('view').firstChild.nextSibling.appendChild(tail);
-    if (AP.verify) bindVerify();
-    document.querySelectorAll('[data-pv]').forEach(function (b) {
-      b.onclick = function () {
-        b.disabled = true; call('onboard.photoView', { applicationId: AP.applicationId, key: b.dataset.pv }).then(function (r) {
-          b.disabled = false; $('pvbox').innerHTML = r.ok ? '<p><b>' + esc(b.textContent) + '</b></p><img class="prev" alt="' + esc(b.textContent) + '" src="' + r.data.dataUrl + '">' : '<div class="err">' + esc(eMsg(r)) + '</div>';
-        });
-      };
-    });
-    bindIx();
+  // ---------- Customer workspace: Overview, Personal, Business, Loans, Activity (and Review for reviewers) ----------
+  var CTAB = 'home', BTAB = 'category', CL = null, PC = {};
+  var SV = 'width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+  var IC = { cam: '<svg ' + SV + '><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    doc: '<svg ' + SV + '><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',
+    big: '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>' };
+  var STAGES = ['Onboarding', 'Branch Manager', 'Verification', 'Approved', 'Disbursed'];
+  var STAGE_AT = { 'Draft': 0, 'Returned to Loans Officer': 0, 'With Branch Manager': 1, 'With Verification Agent': 2, 'Approved': 3, 'Disbursed': 5 };
+
+  function fd(s) { var d = /^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? new Date(s + 'T00:00:00') : new Date(s); return isNaN(d) ? '-' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  function fdt(s) { var d = new Date(s); return isNaN(d) ? '-' : fd(s) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+  function ini(n) { return String(n || '?').split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase(); }
+  function curLoan() { return CL && CL.loans.length ? (CL.loans.filter(function (l) { return l.loanId === CL.current; })[0] || CL.loans[0]) : null; }
+  function dueChip(l) {
+    if (l.balance === 0) return '<span class="chip good">Settled</span>';
+    if (l.inDefault) return '<span class="chip bad">In default ' + (-l.daysToDue) + (-l.daysToDue === 1 ? ' day' : ' days') + '</span>';
+    if (l.daysToDue === 0) return '<span class="chip warn">Due today</span>';
+    return '<span class="chip ' + (l.daysToDue <= 5 ? 'warn' : 'brand') + '">Due in ' + l.daysToDue + (l.daysToDue === 1 ? ' day' : ' days') + '</span>';
   }
+  function rows2(list) { return list.map(function (x) { return '<div class="row2"><span>' + x[0] + '</span><b>' + (x[1] === '' || x[1] == null ? '<span class="mu">Not provided</span>' : x[1]) + '</b></div>'; }).join(''); }
+
+  function readView() {
+    if (CL && CL.appId !== AP.applicationId) CL = null;
+    if (CL) { wsShell(); return; }
+    $('view').innerHTML = '<p class="mu">Loading...</p>';
+    var id = AP.applicationId;
+    call('customer.loans', { applicationId: id }).then(function (r) {
+      CL = r.ok ? r.data : { loans: [], current: null }; CL.appId = id; wsShell();
+    });
+  }
+
+  function wsShell() {
+    var d = AP.data, tabs = [['home', 'Overview'], ['personal', 'Personal profile'], ['business', 'Business profile'], ['loans', 'Loans'], ['activity', 'Activity']];
+    if (AP.verify) tabs.push(['review', 'Review']);
+    if (!tabs.some(function (t) { return t[0] === CTAB; })) CTAB = 'home';
+    $('view').innerHTML = '<p style="margin:0 0 12px"><button class="ghost" id="back0">Back to list</button></p>' +
+      '<div class="cw-head"><div class="cw-av">' + esc(ini(d.name)) + '</div><div style="flex:1;min-width:200px"><h2>' + esc(d.name) + '</h2><div class="cw-meta"><span>' + esc(sl(AP.status)) + '</span><span>' + esc(showPhone(d.pm)) + '</span><span>' + esc(d.market) + (d.subMarket ? ', ' + esc(d.subMarket) : '') + '</span></div></div></div>' +
+      '<div class="cw-tabs" id="cwt">' + tabs.map(function (t) { return '<button data-ct="' + t[0] + '" class="' + (CTAB === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'review' ? '<i></i>' : '') + '</button>'; }).join('') + '</div><div id="wsb"></div>';
+    $('back0').onclick = VQ ? verifyQueue : appList;
+    document.querySelectorAll('[data-ct]').forEach(function (b) { b.onclick = function () { CTAB = b.dataset.ct; wsShell(); }; });
+    wsBody();
+  }
+
+  function wsBody() {
+    var h = CTAB === 'home' ? wsHome() : CTAB === 'personal' ? wsPersonal() : CTAB === 'business' ? wsBusiness() : CTAB === 'loans' ? wsLoans() : CTAB === 'activity' ? wsActivity() : wsReview();
+    $('wsb').innerHTML = h;
+    document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { CTAB = b.dataset.go; wsShell(); }; });
+    document.querySelectorAll('[data-bt]').forEach(function (b) { b.onclick = function () { BTAB = b.dataset.bt; wsBody(); }; });
+    document.querySelectorAll('[data-pv]').forEach(function (b) { b.onclick = function () { showPhoto(b.dataset.pv, b.dataset.lb); }; });
+    if (CTAB === 'activity') bindIx();
+    if (CTAB === 'review') bindVerify();
+    var arc = document.querySelector('circle.arc');
+    if (arc) setTimeout(function () { arc.style.strokeDashoffset = arc.dataset.to; }, 60);
+  }
+
+  function showPhoto(key, label) {
+    function open(url) {
+      var m = document.createElement('div'); m.className = 'modal';
+      m.innerHTML = '<div><p style="margin:0 0 10px;display:flex;justify-content:space-between;gap:20px"><b>' + esc(label) + '</b><button class="ghost" style="padding:4px 12px">Close</button></p><img alt="' + esc(label) + '" src="' + url + '"></div>';
+      m.onclick = function (e) { if (e.target === m || e.target.tagName === 'BUTTON') document.body.removeChild(m); };
+      document.body.appendChild(m);
+    }
+    var ck = AP.applicationId + key; if (PC[ck]) { open(PC[ck]); return; }
+    call('onboard.photoView', { applicationId: AP.applicationId, key: key }).then(function (r) { if (r.ok) { PC[ck] = r.data.dataUrl; open(r.data.dataUrl); } });
+  }
+  function ptiles(list) {
+    return '<div class="ptiles">' + list.map(function (p) {
+      return AP.photos.indexOf(p[0]) >= 0 ? '<button class="pt" data-pv="' + p[0] + '" data-lb="' + esc(p[1]) + '">' + IC.cam + p[1] + '<small>Tap to view</small></button>'
+        : '<div class="pt no">' + IC.cam + p[1] + '<small>Not added</small></div>'; }).join('') + '</div>';
+  }
+
+  // ----- Overview -----
+  function donut(pct) {
+    var R = 80, C = 2 * Math.PI * R;
+    return '<div class="donut"><svg width="200" height="200" viewBox="0 0 200 200"><circle cx="100" cy="100" r="' + R + '" fill="none" stroke="#efebf3" stroke-width="20"/>' +
+      '<circle class="arc" cx="100" cy="100" r="' + R + '" fill="none" stroke="#82BC00" stroke-width="20" stroke-linecap="round" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + C.toFixed(2) + '" data-to="' + (C * (1 - Math.min(100, pct) / 100)).toFixed(2) + '"/></svg>' +
+      '<div class="mid"><b>' + pct + '%</b><span>paid</span></div></div>';
+  }
+  function journey() {
+    var at = STAGE_AT[AP.status]; if (at === undefined) at = 0;
+    if (AP.status === 'Declined') return '<p><span class="chip bad">Declined</span></p>';
+    return '<div class="jr">' + STAGES.map(function (s, i) { return (i ? '<em class="' + (i <= at ? 'd' : '') + '"></em>' : '') + '<div class="' + (i < at ? 'd' : i === at ? 'n' : '') + '"><u>' + (i < at ? '\u2713' : i + 1) + '</u>' + s + '</div>'; }).join('') + '</div>';
+  }
+  function wsHome() {
+    var l = curLoan(), a = AP.affordability, d = AP.data, h = '';
+    if (AP.verify) h += '<div class="alertc"><div><b>' + (AP.verify.role === 'VA' ? 'Waiting for your verification' : 'Waiting for your pre-verification') + '</b><br><span class="mu">Read the profiles, then complete the review.</span></div><button data-go="review">Open review</button></div>';
+    if (l) {
+      var left = l.balance;
+      h += '<div class="kc cg" style="margin-top:16px"><div class="hero">' + donut(l.pctPaid) + '<div class="facts"><div><div class="lbl">Current loan &middot; ' + esc(l.loanId) + '</div><div style="margin-top:6px">' + dueChip(l) + '</div></div>' +
+        '<div><div class="lbl">Balance remaining</div><div class="big">' + kes(left) + '</div></div>' +
+        '<div class="split"><div><span class="lbl">Total owed</span><b>' + kes(l.owed) + '</b></div><div><span class="lbl">Paid so far</span><b style="color:#3d6400">' + kes(l.paid) + '</b></div><div><span class="lbl">Due date</span><b>' + fd(l.dueDate) + '</b></div></div></div></div>' +
+        '<div><div class="lbl" style="display:flex;justify-content:space-between"><span>Disbursed ' + fd(l.disbursedAt) + '</span><span>Due ' + fd(l.dueDate) + '</span></div><div class="tl2"><i style="width:' + Math.round(l.daysElapsed / l.tenure * 100) + '%"></i><s style="left:' + Math.round(l.daysElapsed / l.tenure * 100) + '%"></s></div>' +
+        '<div class="mu" style="font-size:13px">Day ' + l.daysElapsed + ' of ' + l.tenure + '</div></div>' +
+        '<div class="split"><div><span class="lbl">Principal</span><b>' + kes(l.principal) + '</b></div><div><span class="lbl">Interest</span><b>' + kes(l.interest) + '</b></div><div><span class="lbl">Registration fee</span><b>' + kes(l.fee) + '</b></div>' + (l.penalties ? '<div><span class="lbl">Penalties</span><b style="color:#a01818">' + kes(l.penalties) + '</b></div>' : '') + '</div></div>';
+      var ps = l.payments.slice().reverse().slice(0, 5);
+      h += '<div class="cg c2"><div class="kc"><h3>Partial payments</h3>' + (ps.length ? ps.map(function (p) { return '<div class="row2"><span>' + fd(p.paidAt) + ' &middot; ' + esc(p.mpesaRef) + '</span><b>' + kes(p.amount) + '</b></div>'; }).join('') : '<div class="empty" style="padding:18px 0">No payments yet.</div>') + '</div>' + affordCard(a, d) + '</div>';
+    } else {
+      var msg = { 'Draft': 'Onboarding is being completed by the Loans Officer.', 'Returned to Loans Officer': 'Returned to the Loans Officer for correction.', 'With Branch Manager': 'With the Branch Manager for pre-verification.', 'With Verification Agent': 'With the Verification Agent for final approval.', 'Approved': 'Approved. Waiting for the disbursement to be sent.', 'Declined': 'This application was declined.' }[AP.status] || '';
+      h += '<div class="kc" style="margin-top:16px"><h3>Application progress</h3>' + journey() + '<p class="mu" style="margin:10px 0 0">' + esc(msg) + '</p>' +
+        '<div class="split" style="margin-top:14px"><div><span class="lbl">Requested</span><b>' + kes(d.req) + '</b></div>' + (AP.approved ? '<div><span class="lbl">Approved</span><b style="color:#3d6400">' + kes(AP.approved) + '</b></div>' : '') + '<div><span class="lbl">Customer type</span><b>' + esc(AP.customerType) + '</b></div></div></div>' +
+        '<div class="cg c2" style="margin-top:0">' + affordCard(a, d) + '<div class="kc"><h3>Loans</h3><div class="empty" style="padding:18px 0">No loan yet. It appears here after disbursement.</div></div></div>';
+    }
+    return h;
+  }
+  function affordCard(a, d) {
+    var max = Math.max(a.sales, 1);
+    function bar(lbl, v, col) { return '<div class="ar"><span>' + lbl + '</span><div class="ab"><i style="width:' + Math.min(100, Math.round(v / max * 100)) + '%;background:' + col + '"></i></div><span>' + kes(v) + '</span></div>'; }
+    return '<div class="kc"><h3>Monthly affordability</h3><div class="afford">' + bar('Sales', a.sales, '#82BC00') + bar('Stock bought', a.stock, '#d9c3d0') + bar('Business expenses', a.businessExpenses, '#d9c3d0') + bar('Personal expenses', a.personalExpenses, '#d9c3d0') +
+      '<div class="tot"><span class="lbl">Left each month</span><span class="big" style="font-size:26px;color:' + (a.result >= 0 ? '#3d6400' : '#a01818') + '">' + kes(a.result) + '</span></div></div></div>';
+  }
+
+  // ----- Personal profile -----
+  function wsPersonal() {
+    var d = AP.data, exp = (+d.xf || 0) + (+d.xr || 0) + (+d.xs || 0) + (+d.xo || 0);
+    function ref(n, p) { return '<div class="refc"><div class="av">' + esc(ini(n)) + '</div><div><b>' + esc(n || '-') + '</b><br>' + (p ? '<a href="tel:' + esc(p) + '">' + esc(showPhone(p)) + '</a>' : '<span class="mu">No number</span>') + '</div></div>'; }
+    return '<div class="cg c2"><div class="kc"><h3>Identity</h3>' + rows2([['Full name', esc(d.name)], ['National ID number', esc(d.idno)], ['Primary phone', esc(showPhone(d.pm))], ['Disbursement number', d.dm ? esc(showPhone(d.dm)) : 'Same as primary']]) + '</div>' +
+      '<div class="kc"><h3>Home directions</h3><p style="margin:0;line-height:1.55">' + esc(d.home || '-') + '</p></div></div>' +
+      '<div class="kc" style="margin-top:16px"><h3>Identity photos</h3>' + ptiles([['idf', 'ID front'], ['idb', 'ID back'], ['pass', 'Passport photo']]) + '</div>' +
+      '<div class="cg c2"><div class="kc"><h3>Referees</h3><div style="display:grid;gap:10px">' + ref(d.r1n, d.r1p) + ref(d.r2n, d.r2p) + '</div><p class="mu" style="font-size:13px;margin:12px 0 0">Never tell a referee about the loan, the amount or the application.</p></div>' +
+      '<div class="kc"><h3>Personal monthly expenses</h3>' + rows2([['Food', kes(d.xf)], ['Rent', kes(d.xr)], ['School fees', kes(d.xs)], ['Other', kes(d.xo)]]) + '<div class="row2"><span><b>Total</b></span><b>' + kes(exp) + '</b></div></div></div>';
+  }
+
+  // ----- Business profile -----
+  function wsBusiness() {
+    var d = AP.data, a = AP.affordability, subs = [['category', 'Business category'], ['income', 'Business income'], ['location', 'Business location'], ['docs', 'Business documents']], b = '';
+    if (BTAB === 'category') b = '<div class="cg c2" style="margin-top:0"><div class="kc"><h3>Business</h3><div style="font-size:24px;font-weight:800;margin-bottom:12px">' + esc(d.bn || '-') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip brand">' + esc(d.bt || '-') + '</span><span class="chip">' + esc(d.bo || '-') + '</span></div></div>' +
+      '<div class="kc"><h3>Licence or permit</h3>' + rows2([['Type', esc(d.bp)], ['Document on file', AP.photos.indexOf('dp') >= 0 ? '<span class="chip good">Yes</span>' : (d.bp === 'Not required for this business' ? 'Not required' : '<span class="chip warn">Missing</span>')]]) + '</div></div>';
+    if (BTAB === 'income') b = '<div class="cg c2" style="margin-top:0"><div class="kc"><h3>Monthly figures</h3>' + rows2([['Sales', kes(d.sales)], ['Stock bought', kes(d.stock)], ['Business expenses', kes(d.bx)], ['Other loan repayments', kes(d.ol)]]) + '</div>' + affordCard(a, d) + '</div>';
+    if (BTAB === 'location') b = '<div class="cg c2" style="margin-top:0"><div class="kc"><h3>Where the business is</h3>' + rows2([['Market', esc(d.market)], ['Sub-market', esc(d.subMarket)]]) + '<p class="lbl" style="margin:14px 0 6px">Directions</p><p style="margin:0;line-height:1.55">' + esc(d.bd || '-') + '</p></div>' +
+      '<div class="kc"><h3>Business photos</h3>' + ptiles([['pf', 'Front'], ['pi', 'Inside'], ['ps', 'Stock']]) + '</div></div>';
+    if (BTAB === 'docs') b = '<div class="kc" style="margin-top:0"><h3>Business documents</h3>' + ptiles([['dp', 'Permit or licence'], ['dr', 'Rent receipt'], ['do', 'Other document']]) + '</div>';
+    return '<div class="seg">' + subs.map(function (s) { return '<button data-bt="' + s[0] + '" class="' + (BTAB === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div><div style="margin-top:16px">' + b + '</div>';
+  }
+
+  // ----- Loans: history and repayment pattern -----
+  function timing(day) { return day < 0 ? (-day) + (day === -1 ? ' day early' : ' days early') : day === 0 ? 'On due date' : day + (day === 1 ? ' day late' : ' days late'); }
+  function wsLoans() {
+    var L = CL.loans;
+    if (!L.length) return '<div class="kc" style="margin-top:16px"><div class="empty">' + IC.big + '<br><b>No loans yet</b><br>The loan history and repayments appear here after the first disbursement.</div></div>';
+    var sum = '<div class="kc" style="margin-top:16px"><h3>Loan history (' + L.length + ')</h3><div class="tw"><table class="t2"><thead><tr><th>Loan</th><th>Disbursed</th><th>Due date</th><th class="n">Principal</th><th class="n">Total owed</th><th class="n">Paid</th><th class="n">Balance</th><th>Status</th></tr></thead><tbody>' +
+      L.map(function (l) { return '<tr><td><b>' + esc(l.loanId) + '</b></td><td>' + fd(l.disbursedAt) + '</td><td>' + fd(l.dueDate) + '</td><td class="n">' + kes(l.principal) + '</td><td class="n">' + kes(l.owed) + '</td><td class="n">' + kes(l.paid) + '</td><td class="n"><b>' + kes(l.balance) + '</b></td><td>' + (l.balance === 0 ? '<span class="chip good">Settled</span>' : dueChip(l)) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    var det = L.map(function (l) {
+      var tp = 0, ti = 0, tf = 0, tn = 0; l.payments.forEach(function (p) { tp += p.principalPart; ti += p.interestPart; tf += p.feePart; tn += p.penaltyPart; });
+      return '<div class="kc" style="margin-top:16px"><div class="lh"><div><div class="lbl">Repayment pattern</div><div style="font-size:20px;font-weight:800">' + esc(l.loanId) + '</div></div><div>' + (l.balance === 0 ? '<span class="chip good">Settled</span>' : dueChip(l)) + '</div></div>' +
+        (l.penaltySteps.length ? '<p class="chip bad" style="display:block;border-radius:12px;margin:0 0 12px">' + l.penaltySteps.map(function (s) { return 'Penalty +' + s.pct + '% (' + kes(s.amount) + ') after day ' + s.day; }).join(' &middot; ') + '</p>' : '') +
+        (l.payments.length ? '<div class="tw"><table class="t2"><thead><tr><th>Date</th><th>Timing</th><th>Reference</th><th class="n">Amount</th><th class="n">Principal</th><th class="n">Interest</th><th class="n">Fee</th><th class="n">Penalty</th><th class="n">Balance after</th></tr></thead><tbody>' +
+          l.payments.map(function (p) { return '<tr><td>' + fdt(p.paidAt) + '</td><td>' + esc(timing(p.day)) + '</td><td>' + esc(p.mpesaRef) + '</td><td class="n"><b>' + kes(p.amount) + '</b></td><td class="n">' + kes(p.principalPart) + '</td><td class="n">' + kes(p.interestPart) + '</td><td class="n">' + kes(p.feePart) + '</td><td class="n">' + kes(p.penaltyPart) + '</td><td class="n">' + kes(p.balanceAfter) + '</td></tr>'; }).join('') +
+          '</tbody><tfoot><tr><td colspan="3"><b>Total paid</b></td><td class="n"><b>' + kes(l.paid) + '</b></td><td class="n">' + kes(tp) + '</td><td class="n">' + kes(ti) + '</td><td class="n">' + kes(tf) + '</td><td class="n">' + kes(tn) + '</td><td></td></tr></tfoot></table></div>' : '<div class="empty" style="padding:18px 0">No payments recorded yet.</div>') + '</div>';
+    }).join('');
+    return sum + det;
+  }
+
+  // ----- Activity and review -----
+  function wsActivity() {
+    var tr = AP.trail.length ? '<div class="tm">' + AP.trail.slice().reverse().map(function (x) { return '<div><b>' + esc(sl(x.from)) + ' to ' + esc(sl(x.to)) + '</b><br><span class="mu" style="font-size:13px">' + esc(x.by) + ', ' + esc(x.role) + ', ' + fdt(x.at) + '</span><br>' + esc(x.reason) + '</div>'; }).join('') + '</div>' : '<p class="mu">Nothing yet.</p>';
+    var ix = has('interactions.add') ? ixHtml() : (AP.interactions.map(function (i) { return '<div class="ix"><b>' + esc(i.category) + '</b> <span class="mu">' + esc(i.by) + ', ' + esc(i.role) + ', ' + fdt(i.at) + '</span><br>' + esc(i.text) + '</div>'; }).join('') || '<p class="mu">No interactions yet.</p>');
+    return '<div class="cg c2"><div class="kc"><h3>Interactions (visible to all staff on this account)</h3>' + ix + '</div><div class="kc"><h3>Audit trail</h3>' + tr + '</div></div>';
+  }
+  function wsReview() { return AP.verify ? verifyPanel().replace('margin-top:16px;border-color:var(--br)', 'margin-top:16px;border-color:var(--br);border-radius:18px') : '<div class="kc empty">Nothing to review.</div>'; }
 
   // ---------- Verification (Branch Manager and Verification Agent) ----------
   var VQ = false;
@@ -523,7 +716,7 @@
     var v = AP.verify; AP.ticks = AP.ticks || [];
     return '<div class="card" style="margin-top:16px;border-color:var(--br)"><h3 style="margin-top:0">' + (v.role === 'VA' ? 'Verification' : 'Pre-verification') + '</h3>' +
       v.checks.map(function (c, i) { return '<label class="ck" style="font-weight:400"><input type="checkbox" data-ck="' + i + '"' + (AP.ticks[i] ? ' checked' : '') + '> <span>' + esc(c) + '</span></label>'; }).join('') +
-      '<p class="mu" style="font-size:13px">Record your own interaction above before you pass it on.</p>' +
+      '<p class="mu" style="font-size:13px">Record your own interaction in the Activity tab before you pass it on.</p>' +
       (v.role === 'VA' ? '<label>Approved amount (KES)<input id="vamt" type="number" inputmode="numeric" value="' + esc(AP.data.req) + '"></label><p class="mu" style="font-size:13px;margin:6px 0 0">A new customer can borrow KES ' + v.minAmount.toLocaleString('en-KE') + ' to ' + v.maxAmount.toLocaleString('en-KE') + ', and no more than the amount requested. Approving is final and puts the loan in the disbursement queue.</p>' : '') +
       '<label style="margin-top:10px">Reason (needed to return or decline)<textarea id="vrs" rows="2"></textarea></label><div class="err" id="verr"></div>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button data-vo="Pass">' + (v.role === 'VA' ? 'Approve for disbursement' : 'Request verification') + '</button><button class="ghost" data-vo="Return">Return to Loans Officer</button>' + (v.canDecline ? '<button class="ghost" data-vo="Decline" style="color:var(--bad)">Decline</button>' : '') + '</div></div>';
@@ -572,7 +765,7 @@
         '<label>Date and time sent<input id="dw" type="datetime-local" value="' + nowLocal() + '"></label><label>Note (needed if the attempt failed)<textarea id="dn" rows="2" placeholder="What went wrong, for example the number is not registered for M-Pesa"></textarea></label></div><div class="err" id="de"></div>' +
         '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="dok">Confirm disbursement</button><button class="ghost" id="dfail">Record a failed attempt</button></div>'
         : (d.status === 'Disbursed' ? '<div class="card ok"><b>Disbursed.</b><br>Loan ' + esc(d.loanId) + '. The customer is now active.</div>' : '<p class="mu">You can view this but not record it.</p>');
-      $('view').innerHTML = '<p><button class="ghost" id="dbk">Back to disbursements</button></p><div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 style="margin:0">' + esc(d.name) + '</h2><span class="badge">' + esc(d.status) + '</span></div>' +
+      $('view').innerHTML = '<p><button class="ghost" id="dbk">Back to disbursements</button></p><div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 style="margin:0">' + esc(d.name) + '</h2><span class="badge">' + esc(d.status === 'Approved' ? 'Awaiting disbursement' : d.status) + '</span></div>' +
         '<dl class="kv"><dt>Approved amount</dt><dd>' + kes(d.approved) + '</dd><dt>Customer type</dt><dd>' + esc(d.customerType) + '</dd><dt>Send to</dt><dd>' + esc(showPhone(d.sendTo)) + '</dd><dt>Market</dt><dd>' + esc(d.market) + ', Pair ' + esc(d.pair) + '</dd></dl>' +
         (d.sameNumber ? '' : '<p class="no" style="padding:8px 12px;border-radius:8px">The disbursement number differs from the primary number (' + esc(showPhone(d.primary)) + '). Check the M-Pesa name carefully.</p>') +
         (d.registrationFee ? '<p class="mu" style="font-size:13px">The KES ' + d.registrationFee + ' registration fee is collected while the customer repays. It is not deducted now.</p>' : '') +
