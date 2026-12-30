@@ -39,7 +39,7 @@
   .pad{border:1px dashed var(--mu);border-radius:10px;touch-action:none;background:#fff;width:100%;height:180px;display:block}
   .consent{background:var(--soft);border-radius:10px;padding:12px;font-size:14px}
   .radio{display:flex;gap:16px;flex-wrap:wrap}.radio label{display:flex;gap:6px;align-items:center;font-weight:400}
-  img.prev{max-width:100%;border-radius:10px;border:1px solid var(--line)}
+  img.prev{max-width:min(100%,420px);border-radius:10px;border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -105,7 +105,8 @@
     if (p === 'home') return home();
     if (p === 'leads') return leadsView();
     if (p === 'markets') return marketsView();
-    call('users.list').then(function (r) {
+    Promise.all([call('users.list'), call('meta')]).then(function (a) {
+      var r = a[0]; if (a[1].ok) META = a[1].data;
       if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(r.error) + '</div>'; return; }
       USERS = r.data.filter(function (u) { return u.status === 'Active'; });
       if (p === 'users') usersView(); else adminsView();
@@ -186,6 +187,7 @@
 
   // ---------- Markets ----------
   var MK = [];
+  function showPhone(p) { p = String(p || ''); var m = /^254(\d{3})(\d{3})(\d{3})$/.exec(p); return m ? '0' + m[1] + ' ' + m[2] + ' ' + m[3] : p; }
   function loadMarkets() { return call('markets.list').then(function (r) { MK = r.ok ? r.data : []; return MK; }); }
 
   function marketsView() {
@@ -193,13 +195,13 @@
       var groups = {};
       MK.forEach(function (m) { (groups[m.market] = groups[m.market] || []).push(m.subMarket); });
       var names = Object.keys(groups).sort();
-      $('view').innerHTML = '<div class="card"><h2>Markets and sub-markets (' + MK.length + ')</h2>' +
+      $('view').innerHTML = '<div class="card"><h2>Markets (branches) and sub-markets</h2>' +
         (names.length ? names.map(function (n) { return '<p style="margin:8px 0"><b>' + esc(n) + '</b><br><span class="mu">' + (groups[n].filter(Boolean).map(esc).join(', ') || 'No sub-markets yet') + '</span></p>'; }).join('') : '<p class="mu">No markets yet. Add the first one below.</p>') + '</div>' +
         '<div class="card"><h2>Add a market or sub-market</h2><form id="mf">' +
         '<label>Market<input id="mm" list="mlist" autocomplete="off" placeholder="For example Gikomba"></label><datalist id="mlist">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
         '<label>Sub-market<input id="ms" autocomplete="off" placeholder="For example Wakulima Lane"></label>' +
         '<button type="submit" id="mb">Add</button></form><div class="err" id="me"></div>' +
-        '<p class="mu" style="margin:6px 0 0;font-size:13px">To add a new sub-market, type an existing market name. Only administrators with the markets right can add these.</p></div>';
+        '<p class="mu" style="margin:6px 0 0;font-size:13px">To add a new sub-market, type an existing market name. Each new market name also becomes a branch that staff can be assigned to. Only administrators with the markets right can add these.</p></div>';
       $('mf').onsubmit = function (e) {
         e.preventDefault(); var b = $('mb'); b.disabled = true; $('me').textContent = '';
         call('markets.add', { market: $('mm').value, subMarket: $('ms').value }).then(function (r) {
@@ -240,7 +242,7 @@
     var chips = ['All', 'Hot', 'Warm', 'Cold'].map(function (t) { return '<button data-f="' + t + '" class="' + (LF === t ? 'on' : '') + '">' + t + (t === 'All' ? ' (' + LEADS.length + ')' : ' (' + counts[t] + ')') + '</button>'; }).join('');
     var cards = list.map(function (l) {
       var canEdit = has('leads.update');
-      return '<div class="lead"><div class="top"><div><b>' + esc(l.name) + '</b><br><span class="mu">' + esc(l.phone) + '</span></div><span class="badge ' + esc(l.temperature) + '">' + esc(l.temperature) + '</span></div>' +
+      return '<div class="lead"><div class="top"><div><b>' + esc(l.name) + '</b><br><span class="mu">' + esc(showPhone(l.phone)) + '</span></div><span class="badge ' + esc(l.temperature) + '">' + esc(l.temperature) + '</span></div>' +
         '<div class="mu">' + esc(l.market) + (l.subMarket ? ', ' + esc(l.subMarket) : '') + ' &middot; Pair ' + esc(l.pair) + '</div>' +
         (l.temperature === 'Hot' ? '<div>Ready for onboarding.</div>' : '<div>Next follow-up: <b>' + (l.nextFollowUp ? esc(l.nextFollowUp) : 'not set') + '</b></div>') +
         (canEdit ? '<div class="row"><label>Rating<select data-t="' + esc(l.leadId) + '">' + ['Hot', 'Warm', 'Cold'].map(function (t) { return '<option' + (t === l.temperature ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' +
