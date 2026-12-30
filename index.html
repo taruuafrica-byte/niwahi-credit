@@ -121,7 +121,7 @@
   <div id="view"></div>
 </main>
 <script>
-  var BUILD = '2026-12-30.4';
+  var BUILD = '2026-12-31.1';
   var token = '', S = null, META = null, USERS = [], PAGE = 'home';
   var NEEDS_BRANCH = ['Loans Officer', 'Collections Officer', 'Branch Manager'], NEEDS_PAIR = ['Loans Officer', 'Collections Officer'];
 
@@ -169,6 +169,8 @@
     else if (has('onboard.list')) tabs.push(['applications', 'Applications']);
     if (has('verify.queue')) tabs.push(['verify', has('verify.decide') ? 'Verification' : 'Pre-verification']);
     if (has('disburse.queue')) tabs.push(['disb', 'Disbursements']);
+    if (has('collections.queue')) tabs.push(['coll', 'Collections']);
+    if (has('payments.record')) tabs.push(['pay', 'Payments']);
     if (has('markets.add')) tabs.push(['markets', 'Markets']);
     if (has('users.list')) tabs.push(['users', 'People']);
     if (has('admins.rights')) tabs.push(['admins', 'Administrators']);
@@ -187,6 +189,8 @@
     if (p === 'onboarding' || p === 'applications') return appList();
     if (p === 'verify') return verifyQueue();
     if (p === 'disb') return disbQueue();
+    if (p === 'coll') return collView();
+    if (p === 'pay') return payView();
     Promise.all([call('users.list'), call('meta')]).then(function (a) {
       var r = a[0]; if (a[1].ok) META = a[1].data;
       if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(r.error) + '</div>'; return; }
@@ -448,7 +452,7 @@
   }
 
   function openApp(id) {
-    CL = null; CTAB = 'home'; BTAB = 'category';
+    CL = null; CTAB = NEXTTAB || 'home'; NEXTTAB = ''; BTAB = 'category';
     $('view').innerHTML = '<p class="mu">Loading...</p>';
     call('onboard.get', { applicationId: id }).then(function (r) {
       if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div><p><button class="ghost" id="bk">Back</button></p>'; $('bk').onclick = appList; return; }
@@ -544,7 +548,7 @@
 
   // ----- read only (Collections Officer, Branch Manager, Super Admin, and the Loans Officer after sending) -----
   // ---------- Customer workspace: Overview, Personal, Business, Loans, Activity (and Review for reviewers) ----------
-  var CTAB = 'home', BTAB = 'category', CL = null, PC = {};
+  var CTAB = 'home', BTAB = 'category', CL = null, PC = {}, NEXTTAB = '';
   var SV = 'width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
   var IC = { cam: '<svg ' + SV + '><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>',
     doc: '<svg ' + SV + '><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',
@@ -632,7 +636,7 @@
     if (l) {
       var left = l.balance;
       h += '<div class="kc cg" style="margin-top:16px"><div class="hero">' + donut(l.pctPaid) + '<div class="facts"><div><div class="lbl">Current loan &middot; ' + esc(l.loanId) + '</div><div style="margin-top:6px">' + dueChip(l) + '</div></div>' +
-        '<div><div class="lbl">Balance remaining</div><div class="big">' + kes(left) + '</div></div>' +
+        '<div><div class="lbl">Balance remaining</div><div class="big">' + kes(left) + '</div>' + (l.settleToday > 0 && l.status === 'Active' ? '<div class="mu" style="font-size:13px;margin-top:4px">Settle in full today: <b>' + kes(l.settleToday) + '</b> (interest for ' + l.interestDaysToday + ' days)</div>' : '') + '</div>' +
         '<div class="split"><div><span class="lbl">Total owed</span><b>' + kes(l.owed) + '</b></div><div><span class="lbl">Paid so far</span><b style="color:#3d6400">' + kes(l.paid) + '</b></div><div><span class="lbl">Due date</span><b>' + fd(l.dueDate) + '</b></div></div></div></div>' +
         '<div><div class="lbl" style="display:flex;justify-content:space-between"><span>Disbursed ' + fd(l.disbursedAt) + '</span><span>Due ' + fd(l.dueDate) + '</span></div><div class="tl2"><i style="width:' + Math.round(l.daysElapsed / l.tenure * 100) + '%"></i><s style="left:' + Math.round(l.daysElapsed / l.tenure * 100) + '%"></s></div>' +
         '<div class="mu" style="font-size:13px">Day ' + l.daysElapsed + ' of ' + l.tenure + '</div></div>' +
@@ -790,6 +794,94 @@
       }
       if ($('dok')) { $('dok').onclick = function () { send('Success'); }; $('dfail').onclick = function () { send('Failed'); }; }
     });
+  }
+
+  // ---------- Collections (Loans Officer, Collections Officer, Branch Manager, head office) ----------
+  function collView() {
+    VQ = false; AP = null;
+    $('view').innerHTML = '<p class="mu">Loading...</p>';
+    call('collections.queue').then(function (r) {
+      if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div>'; return; }
+      var d = r.data, canOpen = has('onboard.get');
+      function tbl(list, def) {
+        if (!list.length) return '<div class="empty" style="padding:22px 0">' + (def ? 'No loans are in default. Well done.' : 'Nothing falls due in the next 7 days.') + '</div>';
+        return '<div class="tw"><table class="t2" style="min-width:700px"><thead><tr><th>Customer</th><th>Phone</th><th>Loan</th><th>Due date</th><th>' + (def ? 'Days in default' : 'Due in') + '</th>' + (def ? '<th class="n">Penalties</th>' : '') + '<th class="n">Balance</th><th></th></tr></thead><tbody>' +
+          list.map(function (x) { return '<tr><td><b>' + esc(x.customer) + '</b><br><span class="mu" style="font-size:12px">Pair ' + esc(x.pair) + '</span></td><td><a href="tel:' + esc(x.phone) + '" style="color:var(--br);text-decoration:none;font-weight:600">' + esc(showPhone(x.phone)) + '</a></td><td>' + esc(x.loanId) + '</td><td>' + fd(x.dueDate) + '</td>' +
+            '<td>' + (def ? '<span class="chip bad">' + (-x.daysToDue) + (-x.daysToDue === 1 ? ' day' : ' days') + '</span>' : '<span class="chip ' + (x.daysToDue <= 2 ? 'warn' : 'brand') + '">' + (x.daysToDue === 0 ? 'Today' : x.daysToDue + ' days') + '</span>') + '</td>' + (def ? '<td class="n">' + kes(x.penalties) + '</td>' : '') +
+            '<td class="n"><b>' + kes(x.balance) + '</b></td><td>' + (canOpen && x.applicationId ? '<button class="ghost" data-co="' + esc(x.applicationId) + '" style="padding:6px 12px">Open</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      }
+      function kpi(l, v, sub, col) { return '<div class="kc"><div class="lbl">' + l + '</div><div class="big" style="' + (col ? 'color:' + col : '') + '">' + v + '</div><div class="mu" style="font-size:13px">' + sub + '</div></div>'; }
+      $('view').innerHTML = '<h2 style="margin:0 0 4px">Collections</h2><p class="mu" style="margin:0">Loans in default and loans falling due soon. Call or visit, then record it as an interaction on the customer.</p>' +
+        '<div class="cg c3">' + kpi('In default', d.inDefault.length, 'loans past the due date', d.inDefault.length ? '#a01818' : '') + kpi('Balance at risk', kes(d.atRisk), 'including penalties') + kpi('Portfolio at risk', d.par + '%', 'ceiling 6% &middot; loans 1+ day past due', d.par > 6 ? '#a01818' : '#3d6400') + kpi('Due in 7 days', d.dueSoon.length, d.activeLoans + ' active loans') + '</div>' +
+        '<div class="kc" style="margin-top:16px"><h3>In default (' + d.inDefault.length + ')</h3>' + tbl(d.inDefault, true) + '</div><div class="kc" style="margin-top:16px"><h3>Due in the next 7 days (' + d.dueSoon.length + ')</h3>' + tbl(d.dueSoon, false) + '</div>';
+      document.querySelectorAll('[data-co]').forEach(function (b) { b.onclick = function () { NEXTTAB = 'loans'; openApp(b.dataset.co); }; });
+    });
+  }
+
+  // ---------- Payments (Operations Administrator with the allocate right) ----------
+  var PSEL = null, SSEL = {}, STMT = '';
+  function loanPick(boxId, onPick) {
+    var box = $(boxId);
+    box.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="lq" placeholder="Search customer name, phone, ID number or loan number" style="flex:1;min-width:220px"><button type="button" class="ghost lgo">Search</button></div><div class="lres"></div>';
+    function go() {
+      var q = box.querySelector('.lq').value, res = box.querySelector('.lres'); res.innerHTML = '<p class="mu">Searching...</p>';
+      call('payments.find', { q: q }).then(function (r) {
+        if (!r.ok) { res.innerHTML = '<div class="err">' + esc(eMsg(r)) + '</div>'; return; }
+        res.innerHTML = r.data.map(function (x) { return '<div class="lead" style="margin-top:8px"><div class="top"><div><b>' + esc(x.customer) + '</b><br><span class="mu">' + esc(x.loanId) + ' &middot; ' + esc(showPhone(x.phone)) + '</span></div><div style="text-align:right"><b>' + kes(x.balance) + '</b><br><span class="mu" style="font-size:12px">' + (x.inDefault ? 'In default' : 'Due ' + fd(x.dueDate)) + '</span></div></div><div><button type="button" class="ghost" data-pk="' + esc(x.loanId) + '" style="padding:6px 12px">Choose this loan</button></div></div>'; }).join('') || '<p class="mu">No active loan found.</p>';
+        res.querySelectorAll('[data-pk]').forEach(function (b, i) { b.onclick = function () { onPick(r.data[i]); }; });
+      });
+    }
+    box.querySelector('.lgo').onclick = go; box.querySelector('.lq').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+  }
+  function payView() {
+    PSEL = null; SSEL = {}; STMT = '';
+    $('view').innerHTML = '<p class="mu">Loading...</p>';
+    Promise.all([call('payments.suspense'), call('payments.recent')]).then(function (a) {
+      if (!a[0].ok) { $('view').innerHTML = '<div class="card no">' + esc(eMsg(a[0])) + '</div>'; return; }
+      var sus = a[0].data, rec = a[1].ok ? a[1].data : [], canRec = has('payments.record');
+      var h = '<h2 style="margin:0 0 4px">Payments</h2><p class="mu" style="margin:0 0 12px">Manual mode: record each payment from the M-Pesa statement. A payment you cannot match goes to the suspense account.</p>';
+      if (canRec) h += '<div class="kc"><h3>Record a payment</h3><form id="pf" class="stack" style="grid-template-columns:1fr"><div class="g2"><label>M-Pesa reference<input id="pr" maxlength="10" autocomplete="off" placeholder="SKQ3A91XZ2" style="text-transform:uppercase"></label><label>Amount (KES)<input id="pa" type="number" inputmode="numeric"></label>' +
+        '<label>Date and time paid<input id="pw" type="datetime-local" value="' + nowLocal() + '"></label><label>Payer phone (optional)<input id="pp" type="tel"></label></div>' +
+        '<div><b style="font-size:14px">Which loan is it for?</b><div id="lp" style="margin-top:8px"></div><div id="psel"></div></div>' +
+        '<label id="pnw">If it cannot be matched, say why<textarea id="pn" rows="2" placeholder="For example the account number was typed wrongly"></textarea></label><div class="err" id="perr"></div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" id="pgo">Record payment to the loan</button><button type="button" class="ghost" id="psus">Send to suspense</button></div></form><div id="pok"></div></div>';
+      h += '<div class="kc" style="margin-top:16px"><h3>Suspense account (' + sus.length + ')</h3>' + (sus.map(function (x) {
+        return '<div class="lead"><div class="top"><div><b>' + kes(x.amount) + '</b> <span class="chip ' + (x.reason === 'Overpayment' ? 'warn' : 'bad') + '">' + esc(x.reason) + '</span><br><span class="mu">' + esc(x.mpesaRef) + ' &middot; ' + fdt(x.paidAt) + (x.payerPhone ? ' &middot; ' + esc(showPhone(x.payerPhone)) : '') + '</span></div>' + (canRec ? '<button class="ghost" data-sa="' + esc(x.suspenseId) + '">Allocate</button>' : '') + '</div><div class="mu" style="font-size:13px">' + esc(x.note) + (x.customer ? ' (' + esc(x.customer) + ')' : '') + '</div><div id="sb-' + esc(x.suspenseId) + '"></div></div>'; }).join('') || '<div class="empty" style="padding:20px 0">Suspense is empty.</div>') + '</div>';
+      h += '<div class="kc" style="margin-top:16px"><h3>Recent payments</h3>' + (rec.length ? '<div class="tw"><table class="t2" style="min-width:820px"><thead><tr><th>Date</th><th>Customer</th><th>Loan</th><th>Reference</th><th class="n">Amount</th><th class="n">Principal</th><th class="n">Interest</th><th class="n">Fee</th><th class="n">Penalty</th></tr></thead><tbody>' +
+        rec.map(function (x) { return '<tr><td>' + fdt(x.paidAt) + '</td><td>' + esc(x.customer) + '</td><td>' + esc(x.loanId) + '</td><td>' + esc(x.mpesaRef) + (x.source === 'Manual allocation' ? ' <span class="chip">manual</span>' : '') + '</td><td class="n"><b>' + kes(x.amount) + '</b></td><td class="n">' + kes(x.parts.principal) + '</td><td class="n">' + kes(x.parts.interest) + '</td><td class="n">' + kes(x.parts.fee) + '</td><td class="n">' + kes(x.parts.penalty) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty" style="padding:20px 0">No payments yet.</div>') + '</div>';
+      $('view').innerHTML = h;
+      if (canRec) {
+        loanPick('lp', function (x) { PSEL = x; $('psel').innerHTML = '<div class="card ok" style="margin-top:10px"><b>' + esc(x.customer) + '</b> &middot; ' + esc(x.loanId) + '<br>Balance ' + kes(x.balance) + ' &middot; settle today ' + kes(x.settleToday) + '</div>'; });
+        function send(toLoan) {
+          var err = $('perr'); err.textContent = ''; if (toLoan && !PSEL) { err.textContent = 'Search for the loan and choose it first.'; return; }
+          $('pgo').disabled = true; $('psus').disabled = true;
+          call('payments.record', { mpesaRef: $('pr').value, amount: $('pa').value === '' ? '' : Number($('pa').value), paidAt: $('pw').value ? new Date($('pw').value).toISOString() : '', payerPhone: $('pp').value, loanId: toLoan ? PSEL.loanId : '', note: $('pn').value }).then(function (r) {
+            $('pgo').disabled = false; $('psus').disabled = false;
+            if (!r.ok) { err.textContent = eMsg(r); return; }
+            var d = r.data, msg = d.status === 'Suspense' ? 'Sent to the suspense account.' : 'Recorded ' + kes(d.applied) + ': principal ' + kes(d.parts.principal) + ', interest ' + kes(d.parts.interest) + ', fee ' + kes(d.parts.fee) + ', penalty ' + kes(d.parts.penalty) + '.' + (d.settled ? ' <b>The loan is now settled.</b>' : '') + (d.excess ? ' ' + kes(d.excess) + ' was more than owed and went to suspense.' : '');
+            payView(); setTimeout(function () { $('pok').innerHTML = '<div class="card ok" style="margin-top:12px">' + msg + '</div>'; }, 400);
+          });
+        }
+        $('pf').onsubmit = function (e) { e.preventDefault(); send(true); };
+        $('psus').onclick = function () { send(false); };
+      }
+      document.querySelectorAll('[data-sa]').forEach(function (b) {
+        b.onclick = function () {
+          var id = b.dataset.sa, box = $('sb-' + id); STMT = ''; SSEL[id] = null;
+          box.innerHTML = '<div class="stack" style="margin-top:10px"><div class="lp2"></div><div class="selbox"></div><label>Proof you checked<textarea rows="2" class="sn" placeholder="For example statement line 14 Dec, payer phone matches the customer"></textarea></label><label>Statement picture (optional)<input type="file" accept="image/*" class="sf"></label><div class="err se"></div><div><button class="sgo">Allocate to the chosen loan</button></div></div>';
+          loanPick2(box.querySelector('.lp2'), function (x) { SSEL[id] = x; box.querySelector('.selbox').innerHTML = '<div class="card ok"><b>' + esc(x.customer) + '</b> &middot; ' + esc(x.loanId) + ' &middot; balance ' + kes(x.balance) + '</div>'; });
+          box.querySelector('.sf').onchange = function (e) { var f = e.target.files[0]; if (f) shrink(f, 1400, 0.7).then(function (d) { STMT = d; }); };
+          box.querySelector('.sgo').onclick = function () {
+            var er = box.querySelector('.se'); er.textContent = ''; if (!SSEL[id]) { er.textContent = 'Search for the loan and choose it first.'; return; }
+            this.disabled = true; var me = this;
+            call('payments.allocate', { suspenseId: id, loanId: SSEL[id].loanId, note: box.querySelector('.sn').value, statementImage: STMT }).then(function (r) { me.disabled = false; if (!r.ok) { er.textContent = eMsg(r); return; } payView(); });
+          };
+        };
+      });
+    });
+  }
+  function loanPick2(el, onPick) {
+    el.id = el.id || ('lpx' + Math.random().toString(36).slice(2)); loanPick(el.id, onPick);
   }
 
   window.onload = function () {
