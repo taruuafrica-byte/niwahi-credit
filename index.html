@@ -121,6 +121,7 @@
   <div id="view"></div>
 </main>
 <script>
+  var BUILD = '2026-12-30.4';
   var token = '', S = null, META = null, USERS = [], PAGE = 'home';
   var NEEDS_BRANCH = ['Loans Officer', 'Collections Officer', 'Branch Manager'], NEEDS_PAIR = ['Loans Officer', 'Collections Officer'];
 
@@ -155,6 +156,13 @@
   function start() {
     $('login').style.display = 'none'; say('', '');
     $('who').textContent = S.name + ', ' + S.role;
+    if (S.build && S.build !== BUILD) {
+      var bn = document.createElement('div');
+      bn.style.cssText = 'background:#fdf0cf;color:#7a5500;padding:10px 16px;text-align:center;font-weight:600';
+      bn.innerHTML = 'A newer version of this page is available. <button id="rfr" style="margin-left:8px;padding:5px 12px">Refresh now</button>';
+      document.body.insertBefore(bn, document.body.firstChild);
+      document.getElementById('rfr').onclick = function () { location.href = location.pathname + '?v=' + encodeURIComponent(S.build); };
+    }
     var tabs = [['home', 'Home']];
     if (has('leads.list')) tabs.push(['leads', 'Leads']);
     if (has('onboard.start')) tabs.push(['onboarding', 'Onboarding']);
