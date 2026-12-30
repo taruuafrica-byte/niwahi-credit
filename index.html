@@ -121,7 +121,7 @@
   <div id="view"></div>
 </main>
 <script>
-  var BUILD = '2026-12-31.2';
+  var BUILD = '2026-12-31.3';
   var token = '', S = null, META = null, USERS = [], PAGE = 'home';
   var NEEDS_BRANCH = ['Loans Officer', 'Collections Officer', 'Branch Manager'], NEEDS_PAIR = ['Loans Officer', 'Collections Officer'];
 
@@ -167,7 +167,7 @@
     if (has('leads.list')) tabs.push(['leads', 'Leads']);
     if (has('onboard.start')) tabs.push(['onboarding', 'Onboarding']);
     else if (has('onboard.list')) tabs.push(['applications', 'Applications']);
-    if (has('verify.queue')) tabs.push(['verify', has('verify.decide') ? 'Verification' : 'Pre-verification']);
+    if (has('verify.queue')) tabs.push(['verify', S.role === 'Head of Business' ? 'Approvals' : has('verify.decide') ? 'Verification' : 'Pre-verification']);
     if (has('disburse.queue')) tabs.push(['disb', 'Disbursements']);
     if (has('customers.list')) tabs.push(['cust', 'Customers']);
     if (has('collections.queue')) tabs.push(['coll', 'Collections']);
@@ -489,6 +489,14 @@
       return '<div class="phot"><div><b>' + p[1] + '</b><br><span class="' + (on ? 'done' : 'miss') + '" id="ps-' + p[0] + '">' + (on ? 'Added' : 'Not added yet') + '</span></div><input type="file" accept="image/*" data-k="' + p[0] + '"></div>'; }).join('');
   }
 
+  function rpBanner() {
+    if (!AP || AP.customerType !== 'Repeat') return '';
+    var d = AP.data, fast = d.track !== 'Dormant 60+', cap = Number(d.autoCap || 0);
+    return '<div class="card" style="border-color:var(--br);background:#fff7fb;margin-bottom:12px"><b>Repeat loan &middot; ' + esc(d.track || '') + '</b><p class="mu" style="margin:6px 0 0;font-size:14px">' +
+      'The details below come from the last application. Check each page and correct anything that has changed. Previous loan ' + kes(d.prevPrincipal || 0) + ', settled ' + esc(d.daysSince) + ' day' + (Number(d.daysSince) === 1 ? '' : 's') + ' ago. ' +
+      (fast ? 'Record a call, visit or reappraisal (yours or the Collections Officer\u2019s) in the Activity step, then send. Up to ' + kes(cap) + ' (20% more than last time) goes straight to disbursement. A larger amount needs the Head of Business.' :
+        'The customer has been away 60 days or more, so the Branch Manager and Verification Agent review it as for a new customer. Over ' + kes(cap) + ' also needs the Head of Business.') + '</p></div>';
+  }
   function wizard() {
     var d = AP.data, s = STEP, b = '';
     if (s === 0) b = '<h3>Personal profile</h3><div class="g2">' + F('name', 'Full name as on ID') + F('idno', 'National ID number', 'text', '8 digits') + '</div>' +
@@ -501,7 +509,7 @@
       SEL('bp', 'Licence or permit', ['County business permit', 'Market stall licence', 'Not required for this business']) + '</div><div style="margin-top:12px">' + TA('bd', 'Directions to the business') + '</div>' +
       '<p class="mu" style="margin:8px 0">Market: ' + esc(d.market) + (d.subMarket ? ', ' + esc(d.subMarket) : '') + '</p><h4>Business photos</h4><div class="stack">' + PH(BL) + '</div>' +
       '<h4>Business documents</h4><div class="stack">' + PH(DL) + '</div><h4>Monthly figures (KES)</h4><div class="g2">' + F('sales', 'Sales', 'number') + F('stock', 'Stock bought', 'number') + F('bx', 'Business expenses', 'number') + F('ol', 'Other loan repayments', 'number') + '</div>' +
-      '<div style="margin-top:12px">' + F('req', 'Requested amount (KES 5,000 to 20,000)', 'number') + '</div>';
+      '<div style="margin-top:12px">' + F('req', 'Requested amount (KES 5,000 to ' + (AP.customerType === 'Repeat' ? '100,000' : '20,000') + ')', 'number') + '</div>';
     if (s === 2) {
       var a = AP.affordability, ok = AP.checklist.filter(function (x) { return x.ok; }).length, pct = Math.round(ok / AP.checklist.length * 100);
       b = '<h3>Review and send</h3><div class="bar"><i style="width:' + pct + '%"></i></div><p class="mu" style="margin:6px 0 12px">' + pct + '% complete</p>' +
@@ -509,7 +517,7 @@
         '<h4>Monthly affordability</h4><table class="calc"><tr><td>Sales</td><td class="n">' + kes(a.sales) + '</td></tr><tr><td>Less stock bought</td><td class="n">' + kes(a.stock) + '</td></tr><tr><td>Less business expenses</td><td class="n">' + kes(a.businessExpenses) + '</td></tr><tr><td>Less personal expenses</td><td class="n">' + kes(a.personalExpenses) + '</td></tr><tr class="t"><td>Affordability</td><td class="n">' + kes(a.result) + '</td></tr></table>' +
         '<p class="mu" style="font-size:13px">Requested: <b>' + kes(d.req) + '</b></p><h4>Interactions</h4>' + ixHtml();
     }
-    $('view').innerHTML = '<p><button class="ghost" id="back0">Back to list</button></p><div class="card"><h2 style="margin:0">' + esc(d.name) + '</h2><span class="mu">' + esc(d.market) + (d.subMarket ? ', ' + esc(d.subMarket) : '') + ' &middot; Step ' + (s + 1) + ' of 3</span>' +
+    $('view').innerHTML = '<p><button class="ghost" id="back0">Back to list</button></p>' + rpBanner() + '<div class="card"><h2 style="margin:0">' + esc(d.name) + '</h2><span class="mu">' + esc(d.market) + (d.subMarket ? ', ' + esc(d.subMarket) : '') + ' &middot; Step ' + (s + 1) + ' of 3</span>' +
       (AP.status === 'Returned to Loans Officer' ? '<div class="card no" style="margin-top:10px"><b>Returned by ' + esc(AP.returnedBy) + '</b><br>' + esc(AP.returnReason) + '</div>' : '') +
       '<div class="steps">' + [0, 1, 2].map(function (i) { return '<span class="' + (i <= s ? 'on' : '') + '"></span>'; }).join('') + '</div>' + b +
       '<div class="err" id="oerr"></div><div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' + (s ? '<button class="ghost" id="obk">Back</button>' : '') + '<button class="ghost" id="osv">Save draft</button>' + (s < 2 ? '<button id="onx">Next</button>' : '<button id="osub">Send to Branch Manager</button>') + '</div></div>';
@@ -634,7 +642,7 @@
   }
   function wsHome() {
     var l = curLoan(), a = AP.affordability, d = AP.data, h = '';
-    if (AP.verify) h += '<div class="alertc"><div><b>' + (AP.verify.role === 'VA' ? 'Waiting for your verification' : 'Waiting for your pre-verification') + '</b><br><span class="mu">Read the profiles, then complete the review.</span></div><button data-go="review">Open review</button></div>';
+    if (AP.verify) h += '<div class="alertc"><div><b>' + (AP.verify.role === 'HOB' ? 'Waiting for your approval' : AP.verify.role === 'VA' ? 'Waiting for your verification' : 'Waiting for your pre-verification') + '</b><br><span class="mu">Read the profiles, then complete the review.</span></div><button data-go="review">Open review</button></div>';
     if (l) {
       var left = l.balance;
       h += '<div class="kc cg" style="margin-top:16px"><div class="hero">' + donut(l.pctPaid) + '<div class="facts"><div><div class="lbl">Current loan &middot; ' + esc(l.loanId) + '</div><div style="margin-top:6px">' + dueChip(l) + '</div></div>' +
@@ -728,12 +736,12 @@
   }
   function verifyPanel() {
     var v = AP.verify; AP.ticks = AP.ticks || [];
-    return '<div class="card" style="margin-top:16px;border-color:var(--br)"><h3 style="margin-top:0">' + (v.role === 'VA' ? 'Verification' : 'Pre-verification') + '</h3>' +
+    return '<div class="card" style="margin-top:16px;border-color:var(--br)"><h3 style="margin-top:0">' + (v.role === 'HOB' ? 'Head of Business approval' : v.role === 'VA' ? 'Verification' : 'Pre-verification') + '</h3>' +
       v.checks.map(function (c, i) { return '<label class="ck" style="font-weight:400"><input type="checkbox" data-ck="' + i + '"' + (AP.ticks[i] ? ' checked' : '') + '> <span>' + esc(c) + '</span></label>'; }).join('') +
-      '<p class="mu" style="font-size:13px">Record your own interaction in the Activity tab before you pass it on.</p>' +
-      (v.role === 'VA' ? '<label>Approved amount (KES)<input id="vamt" type="number" inputmode="numeric" value="' + esc(AP.data.req) + '"></label><p class="mu" style="font-size:13px;margin:6px 0 0">A new customer can borrow KES ' + v.minAmount.toLocaleString('en-KE') + ' to ' + v.maxAmount.toLocaleString('en-KE') + ', and no more than the amount requested. Approving is final and puts the loan in the disbursement queue.</p>' : '') +
+      (v.role === 'HOB' ? '<p class="mu" style="font-size:13px">This repeat loan asks for more than 20% above the previous loan of ' + kes(AP.data.prevPrincipal || 0) + '. Check the repayment record in the Loans tab. You can approve up to ' + kes(v.recommended) + ' or less.</p>' : '<p class="mu" style="font-size:13px">Record your own interaction in the Activity tab before you pass it on.</p>') +
+      ((v.role === 'VA' || v.role === 'HOB') ? '<label>Approved amount (KES)<input id="vamt" type="number" inputmode="numeric" value="' + esc(v.role === 'HOB' ? v.recommended : AP.data.req) + '"></label><p class="mu" style="font-size:13px;margin:6px 0 0">A new customer can borrow KES ' + v.minAmount.toLocaleString('en-KE') + ' to ' + v.maxAmount.toLocaleString('en-KE') + ', and no more than the amount requested. Approving is final and puts the loan in the disbursement queue.</p>' : '') +
       '<label style="margin-top:10px">Reason (needed to return or decline)<textarea id="vrs" rows="2"></textarea></label><div class="err" id="verr"></div>' +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button data-vo="Pass">' + (v.role === 'VA' ? 'Approve for disbursement' : 'Request verification') + '</button><button class="ghost" data-vo="Return">Return to Loans Officer</button>' + (v.canDecline ? '<button class="ghost" data-vo="Decline" style="color:var(--bad)">Decline</button>' : '') + '</div></div>';
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button data-vo="Pass">' + (v.role === 'HOB' ? 'Approve for disbursement' : v.role === 'VA' ? 'Approve for disbursement' : 'Request verification') + '</button><button class="ghost" data-vo="Return">Return to Loans Officer</button>' + (v.canDecline ? '<button class="ghost" data-vo="Decline" style="color:var(--bad)">Decline</button>' : '') + '</div></div>';
   }
   function bindVerify() {
     document.querySelectorAll('[data-ck]').forEach(function (c) { c.onchange = function () { AP.ticks[+c.dataset.ck] = c.checked; }; });
@@ -742,7 +750,7 @@
         var o = b.dataset.vo, checks = AP.verify.checks.map(function (x, i) { return !!AP.ticks[i]; }), err = $('verr');
         if (o === 'Decline' && !window.confirm('Decline this application? This cannot be undone.')) return;
         err.textContent = ''; document.querySelectorAll('[data-vo]').forEach(function (x) { x.disabled = true; });
-        call(AP.verify.role === 'VA' ? 'verify.decide' : 'verify.preverify', { applicationId: AP.applicationId, outcome: o, checks: checks, reason: $('vrs').value, approvedAmount: $('vamt') ? $('vamt').value : '' }).then(function (r) {
+        call(AP.verify.role === 'VA' || AP.verify.role === 'HOB' ? 'verify.decide' : 'verify.preverify', { applicationId: AP.applicationId, outcome: o, checks: checks, reason: $('vrs').value, approvedAmount: $('vamt') ? $('vamt').value : '' }).then(function (r) {
           if (!r.ok) { document.querySelectorAll('[data-vo]').forEach(function (x) { x.disabled = false; }); err.textContent = eMsg(r); return; }
           AP = null; $('view').innerHTML = '<div class="card ok"><b>Recorded: ' + esc(r.data.status) + '.</b></div><p><button id="vbk">Back to the queue</button></p>'; $('vbk').onclick = verifyQueue;
         });
@@ -901,8 +909,13 @@
             var chip = x.standing === 'In default' ? '<span class="chip bad">In default ' + (-x.daysToDue) + ' d</span>' : x.standing === 'Active loan' ? '<span class="chip ' + (x.daysToDue <= 5 ? 'warn' : 'brand') + '">' + (x.daysToDue === 0 ? 'Due today' : 'Due in ' + x.daysToDue + ' d') + '</span>' : '<span class="chip">' + esc(x.standing) + '</span>';
             return '<div class="lead" style="grid-template-columns:auto 1fr auto;display:grid;align-items:center;gap:14px"><div class="cw-av" style="width:46px;height:46px;font-size:16px;background:#fbe0ee;color:var(--br)">' + esc(ini(x.name)) + '</div>' +
               '<div><b>' + esc(x.name) + '</b><br><span class="mu" style="font-size:13px">' + esc(showPhone(x.phone)) + ' &middot; Pair ' + esc(x.pair) + ' &middot; ' + x.loans + ' loan' + (x.loans === 1 ? '' : 's') + (x.daysSince !== null ? ' &middot; last paid ' + x.daysSince + ' days ago' : '') + '</span></div>' +
-              '<div style="text-align:right">' + chip + (x.loanId ? '<div style="margin-top:6px"><b>' + kes(x.balance) + '</b></div>' : '') + (canOpen && x.applicationId ? '<div style="margin-top:6px"><button class="ghost" data-cu="' + esc(x.applicationId) + '" style="padding:6px 12px">Open</button></div>' : '') + '</div></div>'; }).join('') || '<div class="kc empty">No customers match.</div>');
+              '<div style="text-align:right">' + chip + (x.loanId ? '<div style="margin-top:6px"><b>' + kes(x.balance) + '</b></div>' : '') + (has('repeat.start') && x.standing === 'No active loan' ? '<div style="margin-top:6px"><button data-rp="' + esc(x.customerId) + '" style="padding:6px 12px">Start repeat loan</button></div><div class="err" id="rpe-' + esc(x.customerId) + '"></div>' : '') + (canOpen && x.applicationId ? '<div style="margin-top:6px"><button class="ghost" data-cu="' + esc(x.applicationId) + '" style="padding:6px 12px">Open</button></div>' : '') + '</div></div>'; }).join('') || '<div class="kc empty">No customers match.</div>');
         document.querySelectorAll('[data-cu]').forEach(function (b) { b.onclick = function () { openApp(b.dataset.cu); }; });
+        document.querySelectorAll('[data-rp]').forEach(function (b) { b.onclick = function () {
+          b.disabled = true; call('repeat.start', { customerId: b.dataset.rp }).then(function (x) {
+            if (!x.ok) { b.disabled = false; $('rpe-' + b.dataset.rp).textContent = eMsg(x); return; } STEP = 0; openApp(x.data.applicationId);
+          });
+        }; });
       });
     }
     $('cgo').onclick = function () { CQ = $('cq').value; load(); };
