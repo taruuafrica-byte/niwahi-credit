@@ -121,7 +121,7 @@
   <div id="view"></div>
 </main>
 <script>
-  var BUILD = '2026-12-31.1';
+  var BUILD = '2026-12-31.2';
   var token = '', S = null, META = null, USERS = [], PAGE = 'home';
   var NEEDS_BRANCH = ['Loans Officer', 'Collections Officer', 'Branch Manager'], NEEDS_PAIR = ['Loans Officer', 'Collections Officer'];
 
@@ -169,6 +169,7 @@
     else if (has('onboard.list')) tabs.push(['applications', 'Applications']);
     if (has('verify.queue')) tabs.push(['verify', has('verify.decide') ? 'Verification' : 'Pre-verification']);
     if (has('disburse.queue')) tabs.push(['disb', 'Disbursements']);
+    if (has('customers.list')) tabs.push(['cust', 'Customers']);
     if (has('collections.queue')) tabs.push(['coll', 'Collections']);
     if (has('payments.record')) tabs.push(['pay', 'Payments']);
     if (has('markets.add')) tabs.push(['markets', 'Markets']);
@@ -190,6 +191,7 @@
     if (p === 'verify') return verifyQueue();
     if (p === 'disb') return disbQueue();
     if (p === 'coll') return collView();
+    if (p === 'cust') return custView();
     if (p === 'pay') return payView();
     Promise.all([call('users.list'), call('meta')]).then(function (a) {
       var r = a[0]; if (a[1].ok) META = a[1].data;
@@ -882,6 +884,31 @@
   }
   function loanPick2(el, onPick) {
     el.id = el.id || ('lpx' + Math.random().toString(36).slice(2)); loanPick(el.id, onPick);
+  }
+
+  // ---------- Customers (list and search) ----------
+  var CQ = '', CF = 'All';
+  function custView() {
+    VQ = false; AP = null;
+    $('view').innerHTML = '<h2 style="margin:0 0 12px">Customers</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="cq" placeholder="Search name, phone, ID number or loan number" style="flex:1;min-width:220px" value="' + esc(CQ) + '"><button id="cgo">Search</button></div>' +
+      '<div class="chips" id="cch">' + ['All', 'In default', 'Active loan', 'No active loan'].map(function (f) { return '<button data-cf="' + f + '" class="' + (CF === f ? 'on' : '') + '">' + f + '</button>'; }).join('') + '</div><div id="cl"><p class="mu">Loading...</p></div>';
+    function load() {
+      call('customers.list', { q: CQ, filter: CF }).then(function (r) {
+        if (!r.ok) { $('cl').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div>'; return; }
+        var canOpen = has('onboard.get');
+        $('cl').innerHTML = '<p class="mu" style="margin:0 0 8px">' + r.data.total + ' customer' + (r.data.total === 1 ? '' : 's') + (r.data.total > 100 ? ' (showing the first 100, search to narrow)' : '') + '</p>' +
+          (r.data.customers.map(function (x) {
+            var chip = x.standing === 'In default' ? '<span class="chip bad">In default ' + (-x.daysToDue) + ' d</span>' : x.standing === 'Active loan' ? '<span class="chip ' + (x.daysToDue <= 5 ? 'warn' : 'brand') + '">' + (x.daysToDue === 0 ? 'Due today' : 'Due in ' + x.daysToDue + ' d') + '</span>' : '<span class="chip">' + esc(x.standing) + '</span>';
+            return '<div class="lead" style="grid-template-columns:auto 1fr auto;display:grid;align-items:center;gap:14px"><div class="cw-av" style="width:46px;height:46px;font-size:16px;background:#fbe0ee;color:var(--br)">' + esc(ini(x.name)) + '</div>' +
+              '<div><b>' + esc(x.name) + '</b><br><span class="mu" style="font-size:13px">' + esc(showPhone(x.phone)) + ' &middot; Pair ' + esc(x.pair) + ' &middot; ' + x.loans + ' loan' + (x.loans === 1 ? '' : 's') + (x.daysSince !== null ? ' &middot; last paid ' + x.daysSince + ' days ago' : '') + '</span></div>' +
+              '<div style="text-align:right">' + chip + (x.loanId ? '<div style="margin-top:6px"><b>' + kes(x.balance) + '</b></div>' : '') + (canOpen && x.applicationId ? '<div style="margin-top:6px"><button class="ghost" data-cu="' + esc(x.applicationId) + '" style="padding:6px 12px">Open</button></div>' : '') + '</div></div>'; }).join('') || '<div class="kc empty">No customers match.</div>');
+        document.querySelectorAll('[data-cu]').forEach(function (b) { b.onclick = function () { openApp(b.dataset.cu); }; });
+      });
+    }
+    $('cgo').onclick = function () { CQ = $('cq').value; load(); };
+    $('cq').onkeydown = function (e) { if (e.key === 'Enter') { CQ = $('cq').value; load(); } };
+    document.querySelectorAll('[data-cf]').forEach(function (b) { b.onclick = function () { CF = b.dataset.cf; CQ = $('cq').value; custView(); }; });
+    load();
   }
 
   window.onload = function () {
