@@ -121,7 +121,7 @@
   <div id="view"></div>
 </main>
 <script>
-  var BUILD = '2026-12-31.3';
+  var BUILD = '2026-12-31.4';
   var token = '', S = null, META = null, USERS = [], PAGE = 'home';
   var NEEDS_BRANCH = ['Loans Officer', 'Collections Officer', 'Branch Manager'], NEEDS_PAIR = ['Loans Officer', 'Collections Officer'];
 
@@ -172,6 +172,7 @@
     if (has('customers.list')) tabs.push(['cust', 'Customers']);
     if (has('collections.queue')) tabs.push(['coll', 'Collections']);
     if (has('payments.record')) tabs.push(['pay', 'Payments']);
+    if (has('biodata.find')) tabs.push(['bio', 'Corrections']);
     if (has('markets.add')) tabs.push(['markets', 'Markets']);
     if (has('users.list')) tabs.push(['users', 'People']);
     if (has('admins.rights')) tabs.push(['admins', 'Administrators']);
@@ -193,6 +194,7 @@
     if (p === 'coll') return collView();
     if (p === 'cust') return custView();
     if (p === 'pay') return payView();
+    if (p === 'bio') return bioView();
     Promise.all([call('users.list'), call('meta')]).then(function (a) {
       var r = a[0]; if (a[1].ok) META = a[1].data;
       if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(r.error) + '</div>'; return; }
@@ -481,12 +483,14 @@
   }
 
   // ----- editing (Loans Officer) -----
-  function F(k, t, ty, ph) { return '<label>' + t + '<input data-f="' + k + '" type="' + (ty || 'text') + '"' + (ty === 'number' ? ' inputmode="numeric" min="0"' : '') + ' value="' + esc(AP.data[k] || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>'; }
+  var BIOK = ['name', 'idno', 'pm', 'dm'];
+  function lk(k) { return AP && AP.bioLocked && BIOK.indexOf(k) >= 0; }
+  function F(k, t, ty, ph) { return '<label>' + t + (lk(k) ? ' <span class="mu" style="font-size:12px">(locked)</span>' : '') + '<input data-f="' + k + '"' + (lk(k) ? ' disabled' : '') + ' type="' + (ty || 'text') + '"' + (ty === 'number' ? ' inputmode="numeric" min="0"' : '') + ' value="' + esc(AP.data[k] || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>'; }
   function TA(k, t) { return '<label>' + t + '<textarea data-f="' + k + '" rows="3">' + esc(AP.data[k] || '') + '</textarea></label>'; }
   function SEL(k, t, o) { return '<label>' + t + '<select data-f="' + k + '"><option value="">Select</option>' + o.map(function (x) { return '<option' + (AP.data[k] === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>'; }
   function PH(list) {
     return list.map(function (p) { var on = AP.photos.indexOf(p[0]) >= 0;
-      return '<div class="phot"><div><b>' + p[1] + '</b><br><span class="' + (on ? 'done' : 'miss') + '" id="ps-' + p[0] + '">' + (on ? 'Added' : 'Not added yet') + '</span></div><input type="file" accept="image/*" data-k="' + p[0] + '"></div>'; }).join('');
+      return '<div class="phot"><div><b>' + p[1] + '</b><br><span class="' + (on ? 'done' : 'miss') + '" id="ps-' + p[0] + '">' + (on ? 'Added' : 'Not added yet') + '</span></div>' + (AP.bioLocked && (p[0] === 'idf' || p[0] === 'idb') ? '<span class="mu" style="font-size:12px">Locked</span>' : '<input type="file" accept="image/*" data-k="' + p[0] + '">') + '</div>'; }).join('');
   }
 
   function rpBanner() {
@@ -503,6 +507,7 @@
       '<h4>Identity photos</h4><div class="stack">' + PH(PL) + '</div><div style="margin-top:12px">' + TA('home', 'Home directions') + '</div>' +
       '<div class="g2" style="margin-top:12px">' + F('pm', 'Primary phone number', 'tel') + F('dm', 'Disbursement number (if different)', 'tel') + '</div>' +
       '<h4>Referees</h4><div class="g2">' + F('r1n', 'Referee 1 name') + F('r1p', 'Referee 1 phone', 'tel') + F('r2n', 'Referee 2 name') + F('r2p', 'Referee 2 phone', 'tel') + '</div>' +
+      (AP.bioLocked ? '<p class="mu" style="font-size:13px">The name, ID number, ID photos and phone numbers are locked for existing customers. To change them, ask your Branch Manager to request it from the Operations Administrator.</p>' : '') +
       '<p class="mu" style="font-size:13px">Never tell a referee about the loan, the amount or the application.</p>' +
       '<h4>Personal monthly expenses (KES)</h4><div class="g2">' + F('xf', 'Food', 'number') + F('xr', 'Rent', 'number') + F('xs', 'School fees', 'number') + F('xo', 'Other', 'number') + '</div>';
     if (s === 1) b = '<h3>Business profile</h3><div class="g2">' + F('bn', 'Business name') + SEL('bt', 'Business type', ['Stall', 'Kiosk', 'Shop', 'Service', 'Other']) + SEL('bo', 'Ownership', ['Sole owner', 'Partnership', 'Family business']) +
@@ -892,6 +897,38 @@
   }
   function loanPick2(el, onPick) {
     el.id = el.id || ('lpx' + Math.random().toString(36).slice(2)); loanPick(el.id, onPick);
+  }
+
+  // ---------- Customer corrections (Operations Administrator with the biodata right) ----------
+  function bioView() {
+    VQ = false; AP = null; var IMG = {}, SEL = null;
+    $('view').innerHTML = '<h2 style="margin:0 0 6px">Customer corrections</h2><p class="mu" style="margin:0 0 10px">Change a customer\u2019s name, ID number, ID photos or phone numbers only when the branch has asked. Every change is recorded with who asked and why.</p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="bq" placeholder="Search name, phone, ID number or customer number" style="flex:1;min-width:220px"><button id="bgo">Search</button></div><div id="bres" style="margin-top:10px"></div><div id="bform"></div>';
+    $('bgo').onclick = function () {
+      $('bres').innerHTML = '<p class="mu">Searching...</p>'; $('bform').innerHTML = '';
+      call('biodata.find', { q: $('bq').value }).then(function (r) {
+        if (!r.ok) { $('bres').innerHTML = '<div class="err">' + esc(eMsg(r)) + '</div>'; return; }
+        $('bres').innerHTML = r.data.map(function (c, i) { return '<div class="lead" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>' + esc(c.name) + '</b><br><span class="mu" style="font-size:13px">ID ' + esc(c.idno) + ' &middot; ' + esc(showPhone(c.pm)) + ' &middot; ' + esc(c.customerId) + '</span></div><button class="ghost" data-bp="' + i + '">Correct</button></div>'; }).join('') || '<p class="mu">No customers found.</p>';
+        document.querySelectorAll('[data-bp]').forEach(function (b) { b.onclick = function () { SEL = r.data[+b.dataset.bp]; IMG = {}; form(); }; });
+      });
+    };
+    function form() {
+      var c = SEL;
+      $('bform').innerHTML = '<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Correct ' + esc(c.name) + ' (' + esc(c.customerId) + ')</h3><p class="mu" style="font-size:13px;margin:0 0 8px">Change only what the branch asked for.</p>' +
+        '<div class="g2"><label>Full name as on ID<input id="bn" value="' + esc(c.name) + '"></label><label>National ID number<input id="bi" value="' + esc(c.idno) + '"></label>' +
+        '<label>Primary phone<input id="bp" value="' + esc(showPhone(c.pm)) + '"></label><label>Disbursement phone<input id="bd" value="' + esc(showPhone(c.dm)) + '"></label>' +
+        '<label>New ID front photo (only if changing)<input type="file" accept="image/*" data-bk="idf"></label><label>New ID back photo (only if changing)<input type="file" accept="image/*" data-bk="idb"></label></div>' +
+        '<label style="margin-top:10px">Who at the branch asked (name and role)<input id="bw"></label><label style="margin-top:10px">Reason for the change<textarea id="br" rows="2"></textarea></label><div class="err" id="be"></div>' +
+        '<div style="margin-top:12px"><button id="bsv">Save the correction</button></div><div id="bok"></div></div>';
+      document.querySelectorAll('[data-bk]').forEach(function (i) { i.onchange = function () { var f = i.files[0]; if (f) shrink(f, 1000, 0.65).then(function (d) { IMG[i.dataset.bk] = d; }); }; });
+      $('bsv').onclick = function () {
+        var me = $('bsv'); me.disabled = true; $('be').textContent = '';
+        call('biodata.change', { customerId: c.customerId, fields: { name: $('bn').value, idno: $('bi').value, pm: $('bp').value, dm: $('bd').value }, images: IMG, requestedBy: $('bw').value, reason: $('br').value }).then(function (r) {
+          me.disabled = false; if (!r.ok) { $('be').textContent = eMsg(r); return; }
+          $('bok').innerHTML = '<div class="card ok" style="margin-top:12px">Saved. Changed: ' + esc(r.data.changed.join(', ')) + '. It is recorded in the audit log.</div>'; me.disabled = true;
+        });
+      };
+    }
   }
 
   // ---------- Customers (list and search) ----------
