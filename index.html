@@ -143,7 +143,7 @@
   <div id="view"></div>
 </main></div>
 <script>
-  var BUILD = '2026-12-31.8';
+  var BUILD = '2026-12-31.9';
   var token = '', S = null, META = null, USERS = [], PAGE = 'home';
   var NEEDS_BRANCH = ['Loans Officer', 'Collections Officer', 'Branch Manager'], NEEDS_PAIR = ['Loans Officer', 'Collections Officer'];
 
@@ -221,16 +221,14 @@
       if (g[0]) h += '<button class="grp" data-g="' + g[0] + '" aria-expanded="' + (shut ? 'false' : 'true') + '"><span>' + g[0] + '</span><span class="chev">' + (shut ? '&#9656;' : '&#9662;') + '</span></button>';
       if (shut) return;
       items.forEach(function (k) {
-        var repOpen = k === 'rep' && PAGE === 'rep' && !NAVCOL.repList;
-        h += '<button data-p="' + k + '" class="' + (PAGE === k ? 'on' : '') + '"' + (k === 'rep' && PAGE === 'rep' ? ' aria-expanded="' + repOpen + '"' : '') + '>' + NAVTABS[k] + (k === 'rep' && PAGE === 'rep' ? '<span class="chev">' + (repOpen ? '&#9662;' : '&#9656;') + '</span>' : '') + '</button>';
-        if (repOpen) RGROUPS.forEach(function (rg) { rg[1].forEach(function (i) { if (RK(i[2])) h += '<button class="sub ' + (RTAB === i[0] ? 'on' : '') + '" data-q="' + i[0] + '">' + i[1] + '</button>'; }); });
+        if (k === 'rep') { RGROUPS.forEach(function (rg) { rg[1].forEach(function (i) { if (RK(i[2])) h += '<button class="sub ' + (PAGE === 'rep' && RTAB === i[0] ? 'on' : '') + '" data-q="' + i[0] + '">' + i[1] + '</button>'; }); }); return; }
+        h += '<button data-p="' + k + '" class="' + (PAGE === k ? 'on' : '') + '">' + NAVTABS[k] + '</button>';
       });
     });
     $('nav').innerHTML = h;
     document.querySelectorAll('nav [data-g]').forEach(function (b) { b.onclick = function () { NAVCOL[b.dataset.g] = !NAVCOL[b.dataset.g]; drawNav(); }; });
     document.querySelectorAll('nav [data-p]').forEach(function (b) { b.onclick = function () {
-      if (b.dataset.p === 'rep' && PAGE === 'rep') { NAVCOL.repList = !NAVCOL.repList; drawNav(); return; }
-      NAVCOL.repList = false; document.body.classList.remove('menu'); go(b.dataset.p); }; });
+      document.body.classList.remove('menu'); go(b.dataset.p); }; });
     document.querySelectorAll('nav [data-q]').forEach(function (b) { b.onclick = function () { document.body.classList.remove('menu'); RTAB = b.dataset.q; go('rep'); }; });
   }
 
