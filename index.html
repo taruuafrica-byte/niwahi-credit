@@ -63,6 +63,17 @@
   .cw-tabs button i{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--br)}
   .kc{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.03),0 10px 28px rgba(30,20,60,.05)}
   .kc h3{margin:0 0 14px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);font-weight:700}
+  .rlayout{display:grid;grid-template-columns:236px minmax(0,1fr);gap:28px;align-items:start}
+  .rside{position:sticky;top:16px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.03),0 10px 28px rgba(30,20,60,.05)}
+  .rside button{display:block;width:100%;text-align:left;background:transparent;color:var(--tx);padding:9px 12px;border-radius:10px;font-weight:600;margin:2px 0}
+  .rside button:hover{background:var(--soft)}.rside button.on{background:#fbe0ee;color:var(--br)}
+  .rgrp{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-weight:700;margin:14px 0 4px 12px}
+  .rsel{display:none;margin-bottom:12px}
+  .rbar{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;margin:10px 0 14px;padding:12px 14px;background:var(--soft);border-radius:14px}
+  .rbar .chips button{background:#fff;border:1px solid var(--line)}.rbar .chips button.on{background:var(--br);color:#fff;border-color:var(--br)}
+  .rdates{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.rdates label{margin:0;font-size:13px}.rdates input{width:auto}
+  .accg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 14px;margin-top:12px}
+  @media(max-width:900px){.rlayout{grid-template-columns:minmax(0,1fr)}.rside{display:none}.rsel{display:block}}
   .cg{display:grid;gap:16px;margin-top:16px}.cg.c2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}.cg.c3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
   .hero{display:grid;grid-template-columns:230px 1fr;gap:26px;align-items:center}
   @media(max-width:640px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.hero .facts{justify-items:center}}
@@ -121,7 +132,7 @@
   <div id="view"></div>
 </main>
 <script>
-  var BUILD = '2026-12-31.5';
+  var BUILD = '2026-12-31.6';
   var token = '', S = null, META = null, USERS = [], PAGE = 'home';
   var NEEDS_BRANCH = ['Loans Officer', 'Collections Officer', 'Branch Manager'], NEEDS_PAIR = ['Loans Officer', 'Collections Officer'];
 
@@ -171,7 +182,8 @@
     if (has('disburse.queue')) tabs.push(['disb', 'Disbursements']);
     if (has('customers.list')) tabs.push(['cust', 'Customers']);
     if (has('collections.queue')) tabs.push(['coll', 'Collections']);
-    if (has('reports.scorecard')) tabs.push(['rep', 'Reports']);
+    if (S.reportKeys && S.reportKeys.length) tabs.push(['rep', 'Reports']);
+    if (has('access.set')) tabs.push(['racc', 'Report access']);
     if (has('payments.record')) tabs.push(['pay', 'Payments']);
     if (has('biodata.find')) tabs.push(['bio', 'Corrections']);
     if (has('markets.add')) tabs.push(['markets', 'Markets']);
@@ -185,6 +197,7 @@
 
   function go(p) {
     PAGE = p;
+    var mn = document.querySelector('main'); if (mn) mn.style.maxWidth = (p === 'rep') ? '1320px' : '';
     document.querySelectorAll('nav [data-p]').forEach(function (b) { b.className = b.dataset.p === p ? 'on' : ''; });
     if (p === 'home') return home();
     if (p === 'leads') return leadsView();
@@ -197,6 +210,7 @@
     if (p === 'pay') return payView();
     if (p === 'bio') return bioView();
     if (p === 'rep') return repView();
+    if (p === 'racc') return accView();
     Promise.all([call('users.list'), call('meta')]).then(function (a) {
       var r = a[0]; if (a[1].ok) META = a[1].data;
       if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(r.error) + '</div>'; return; }
@@ -934,7 +948,6 @@
   }
 
   // ---------- Reports and targets ----------
-  var RTAB = 'score', RM = '', RDAY = 0;
   function pcs(v) { return v === null || v === undefined ? '-' : v + '%'; }
   function achChip(a) { return a === null || a === undefined ? '<span class="chip">No target set</span>' : '<span class="chip ' + (a >= 100 ? 'good' : a >= 80 ? 'warn' : 'bad') + '">' + a + '% of target</span>'; }
   function achBar(a) { var w = a === null || a === undefined ? 0 : Math.min(100, a); return '<div class="bar" style="margin-top:8px"><i style="width:' + w + '%;background:' + (a >= 100 ? '#82BC00' : a >= 80 ? '#e0a100' : '#d64545') + '"></i></div>'; }
@@ -948,29 +961,66 @@
     var xs = ''; pts.forEach(function (p, i) { if (i === 0 || i === pts.length - 1 || (pts.length > 10 && i % 5 === 4 && i < pts.length - 3)) xs += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 6) + '" font-size="11" text-anchor="middle" fill="#6b6675">' + p.x + '</text>'; });
     var tl = target ? '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(target).toFixed(1) + '" y2="' + Y(target).toFixed(1) + '" stroke="#82BC00" stroke-dasharray="5 4" stroke-width="2"/>' : '';
     var last = pts.length ? pts[pts.length - 1] : null, dot = last && last.v !== null ? '<circle cx="' + X(pts.length - 1).toFixed(1) + '" cy="' + Y(last.v).toFixed(1) + '" r="4.5" fill="#B80065"/>' : '';
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto" role="img" aria-label="Month to date trend">' + g + tl + '<path d="' + path + '" fill="none" stroke="#B80065" stroke-width="2.5" stroke-linejoin="round"/>' + dot + xs + '</svg>' +
-      '<div class="mu" style="font-size:12px"><span style="color:#B80065">\u25CF</span> Month to date' + (target ? ' &nbsp; <span style="color:#82BC00">- - -</span> Target' : '') + '</div>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto" role="img" aria-label="Running total trend">' + g + tl + '<path d="' + path + '" fill="none" stroke="#B80065" stroke-width="2.5" stroke-linejoin="round"/>' + dot + xs + '</svg>' +
+      '<div class="mu" style="font-size:12px"><span style="color:#B80065">\u25CF</span> Running total' + (target ? ' &nbsp; <span style="color:#82BC00">- - -</span> Target' : '') + '</div>';
   }
   function rcard(l, v, sub, col) { return '<div class="kc"><div class="lbl">' + l + '</div><div class="big" style="' + (col ? 'color:' + col : '') + '">' + v + '</div><div class="mu" style="font-size:13px">' + sub + '</div></div>'; }
   function dd(ymd) { return String(ymd).slice(8) + '/' + String(ymd).slice(5, 7); }
 
+  var RTAB = 'score', RDAY = 0, RFROM = '', RTO = '', RPRE = 'month', UFROM = '', UTO = '', UPRE = 'all21', RM = '';
+  function todayYmd() { return nowLocal().slice(0, 10); }
+  function addDays(y, n) { var p = y.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
+  function presetOf(kind) {
+    var t = todayYmd(), m = t.slice(0, 7), y = +t.slice(0, 4), mo = +t.slice(5, 7);
+    if (kind === 'month') return [m + '-01', t];
+    if (kind === 'last') { var py = mo === 1 ? y - 1 : y, pm = mo === 1 ? 12 : mo - 1, last = new Date(Date.UTC(py, pm, 0)).toISOString().slice(0, 10); return [last.slice(0, 8) + '01', last]; }
+    if (kind === 'd7') return [addDays(t, -6), t];
+    if (kind === 'today') return [t, t];
+    if (kind === 'n7') return [addDays(t, 1), addDays(t, 7)];
+    if (kind === 'n14') return [addDays(t, 1), addDays(t, 14)];
+    if (kind === 'all21') return [addDays(t, 1), addDays(t, 21)];
+    return null;
+  }
+  var RGROUPS = [['Overview', [['score', 'Scorecard', 'rep.score']]],
+    ['Collections', [['dtoday', 'Due today', 'rep.dueToday'], ['upcoming', 'Upcoming dues', 'rep.upcoming'], ['otc', 'OTC collections', 'rep.otc'], ['dd7', 'DD+7 collections', 'rep.dd7'], ['overall', 'Overall collections', 'rep.overall']]],
+    ['Growth', [['disb', 'Disbursements', 'rep.disb'], ['active', 'Active customers', 'rep.active'], ['new', 'New customers', 'rep.new'], ['repeat', 'Repeat customers', 'rep.repeat']]],
+    ['Targets', [['targets', 'Targets', 'targets.view']]]];
+  function RK(k) { return S && S.reportKeys && S.reportKeys.indexOf(k) >= 0; }
+  var RLAB = { score: 'Scorecard', dtoday: 'Due today', upcoming: 'Upcoming dues', otc: 'OTC collections', dd7: 'DD+7 collections', overall: 'Overall collections', disb: 'Disbursements', active: 'Active customers', 'new': 'New customers', repeat: 'Repeat customers', targets: 'Targets' };
+
   function repView() {
-    VQ = false; AP = null; if (!RM) RM = nowLocal().slice(0, 7);
-    var items = [['score', 'Scorecard'], ['dtoday', 'Due today'], ['upcoming', 'Upcoming dues'], ['otc', 'OTC'], ['dd7', 'DD+7'], ['overall', 'Overall collections'], ['disb', 'Disbursements'], ['active', 'Active customers'], ['new', 'New customers'], ['repeat', 'Repeat customers']];
-    if (has('targets.get')) items.push(['targets', 'Targets']);
-    var noMonth = RTAB === 'dtoday' || RTAB === 'upcoming';
-    $('view').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Reports</h2>' + (noMonth ? '' : '<label style="margin:0;display:flex;align-items:center;gap:8px">Month <input type="month" id="rm" value="' + esc(RM) + '" max="' + esc(nowLocal().slice(0, 7)) + '" style="width:auto"></label>') + '</div>' +
-      '<div class="chips" id="rch">' + items.map(function (t) { return '<button data-rt="' + t[0] + '" class="' + (RTAB === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="rb"><p class="mu">Loading...</p></div>';
+    VQ = false; AP = null; if (!RFROM) { var d0 = presetOf('month'); RFROM = d0[0]; RTO = d0[1]; } if (!UFROM) { var u0 = presetOf('all21'); UFROM = u0[0]; UTO = u0[1]; } if (!RM) RM = todayYmd().slice(0, 7);
+    var groups = RGROUPS.map(function (g) { return [g[0], g[1].filter(function (i) { return RK(i[2]); })]; }).filter(function (g) { return g[1].length; });
+    var flat = []; groups.forEach(function (g) { g[1].forEach(function (i) { flat.push(i[0]); }); });
+    if (flat.indexOf(RTAB) < 0) RTAB = flat[0];
+    var side = groups.map(function (g) { return '<div class="rgrp">' + g[0] + '</div>' + g[1].map(function (i) { return '<button data-rt="' + i[0] + '" class="' + (RTAB === i[0] ? 'on' : '') + '">' + i[1] + '</button>'; }).join(''); }).join('');
+    var sel = '<select class="rsel" id="rsel">' + groups.map(function (g) { return '<optgroup label="' + g[0] + '">' + g[1].map(function (i) { return '<option value="' + i[0] + '"' + (RTAB === i[0] ? ' selected' : '') + '>' + i[1] + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select>';
+    $('view').innerHTML = '<div class="rlayout"><aside class="rside"><h3 style="margin:0 0 6px">Reports</h3>' + side + '</aside><div class="rmain">' + sel + '<h2 style="margin:0 0 4px" id="rtitle">' + esc(RLAB[RTAB]) + '</h2><div id="rtools"></div><div id="rb"><p class="mu">Loading...</p></div></div></div>';
     document.querySelectorAll('[data-rt]').forEach(function (b) { b.onclick = function () { RTAB = b.dataset.rt; repView(); }; });
-    if ($('rm')) $('rm').onchange = function () { if (this.value) { RM = this.value; repView(); } };
-    var box = $('rb');
+    $('rsel').onchange = function () { RTAB = this.value; repView(); };
+    var box = $('rb'), up = RTAB === 'upcoming', ranged = ['score', 'otc', 'dd7', 'overall', 'disb', 'active', 'new', 'repeat', 'upcoming'].indexOf(RTAB) >= 0;
+    if (ranged) rangeTools(up); else if (RTAB === 'targets') monthTool();
+    var q = up ? { from: UFROM, to: UTO } : { from: RFROM, to: RTO };
     function fail(r) { box.innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div>'; }
-    if (RTAB === 'score') return call('reports.scorecard', { month: RM }).then(function (r) { if (!r.ok) return fail(r); drawScore(box, r.data); });
+    if (RTAB === 'score') return call('reports.scorecard', q).then(function (r) { if (!r.ok) return fail(r); drawScore(box, r.data); });
     if (RTAB === 'dtoday') return call('reports.dueToday').then(function (r) { if (!r.ok) return fail(r); drawDueToday(box, r.data); });
-    if (RTAB === 'upcoming') return call('reports.upcoming').then(function (r) { if (!r.ok) return fail(r); drawUpcoming(box, r.data); });
+    if (RTAB === 'upcoming') return call('reports.upcoming', q).then(function (r) { if (!r.ok) return fail(r); drawUpcoming(box, r.data); });
     if (RTAB === 'targets') return call('targets.get', { month: RM }).then(function (r) { if (!r.ok) return fail(r); drawTargets(box, r.data); });
-    if (['otc', 'dd7', 'overall'].indexOf(RTAB) >= 0) return call('reports.collections', { kind: RTAB, month: RM }).then(function (r) { if (!r.ok) return fail(r); drawCollections(box, r.data); });
-    return call('reports.counts', { kind: RTAB, month: RM }).then(function (r) { if (!r.ok) return fail(r); drawCounts(box, r.data); });
+    if (['otc', 'dd7', 'overall'].indexOf(RTAB) >= 0) return call('reports.collections', Object.assign({ kind: RTAB }, q)).then(function (r) { if (!r.ok) return fail(r); drawCollections(box, r.data); });
+    return call('reports.counts', Object.assign({ kind: RTAB }, q)).then(function (r) { if (!r.ok) return fail(r); drawCounts(box, r.data); });
+  }
+  function monthTool() { $('rtools').innerHTML = '<div class="rbar"><label style="margin:0;display:flex;align-items:center;gap:8px">Month <input type="month" id="rm" value="' + esc(RM) + '" style="width:auto"></label></div>'; $('rm').onchange = function () { if (this.value) { RM = this.value; repView(); } }; }
+  /** The calendar: quick ranges plus a From and To date. Future dates are blocked, except for Upcoming dues, which looks 1 to 21 days ahead. */
+  function rangeTools(up) {
+    var t = todayYmd(), pre = up ? UPRE : RPRE, from = up ? UFROM : RFROM, to = up ? UTO : RTO;
+    var chips = up ? [['n7', 'Next 7 days'], ['n14', 'Next 14 days'], ['all21', 'All 21 days']] : [['today', 'Today'], ['d7', 'Last 7 days'], ['month', 'This month'], ['last', 'Last month']];
+    var min = up ? addDays(t, 1) : '', max = up ? addDays(t, 21) : t;
+    $('rtools').innerHTML = '<div class="rbar"><div class="chips" style="margin:0">' + chips.map(function (c) { return '<button data-pre="' + c[0] + '" class="' + (pre === c[0] ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="rdates"><label>From <input type="date" id="rf" value="' + esc(from) + '"' + (min ? ' min="' + min + '"' : '') + ' max="' + max + '"></label><label>To <input type="date" id="rt" value="' + esc(to) + '"' + (min ? ' min="' + min + '"' : '') + ' max="' + max + '"></label><button id="rap">Apply</button></div></div>' +
+      (up ? '' : '<p class="mu" style="font-size:12px;margin:6px 0 0">Targets show when the dates start on the 1st of a month.</p>');
+    function set(a, b, p) { if (up) { UFROM = a; UTO = b; UPRE = p; } else { RFROM = a; RTO = b; RPRE = p; } RDAY = 0; repView(); }
+    document.querySelectorAll('[data-pre]').forEach(function (b) { b.onclick = function () { var r = presetOf(b.dataset.pre); set(r[0], r[1], b.dataset.pre); }; });
+    $('rap').onclick = function () { if (!$('rf').value || !$('rt').value) return; set($('rf').value, $('rt').value, 'custom'); };
   }
   function openBtns() { document.querySelectorAll('[data-ro]').forEach(function (b) { b.onclick = function () { openApp(b.dataset.ro); }; }); }
   function oBtn(a) { return has('onboard.get') && a ? '<button class="ghost" data-ro="' + esc(a) + '" style="padding:6px 12px">Open</button>' : ''; }
@@ -978,7 +1028,7 @@
   function drawScore(box, d) {
     var help = { otc: 'Cash received on or before the due date, as a share of what fell due.', dd7: 'Cash received up to 7 days after the due date, as a share of what fell due.', overall: 'All cash received to date, as a share of what fell due.',
       'new': 'First loans disbursed this month.', repeat: 'Customers who took a second or later loan this month.', active: 'Customers with a live loan as at ' + fd(d.asAt) + '.', disb: 'Principal lent out this month.' };
-    box.innerHTML = '<p class="mu" style="margin:0 0 4px">' + esc(d.scopeLabel) + ' &middot; month to date as at ' + esc(fd(d.asAt)) + '. Figures update as payments and disbursements are recorded.</p><div class="cg c3">' + d.kpis.map(function (k) {
+    box.innerHTML = '<p class="mu" style="margin:0 0 4px">' + esc(d.scopeLabel) + ' &middot; ' + esc(fd(d.from)) + ' to ' + esc(fd(d.asAt)) + '. ' + (d.targetsApply ? '' : 'Targets show when the dates start on the 1st of a month. ') + 'Figures update as payments and disbursements are recorded.</p><div class="cg c3">' + d.kpis.map(function (k) {
       var big = k.unit === '%' ? pcs(k.actual) : k.unit === 'KES' ? kes(k.actual) : Number(k.actual).toLocaleString('en-KE');
       var tgt = k.target === null ? 'No target set' : 'Target ' + (k.unit === '%' ? k.target + '%' : k.unit === 'KES' ? kes(k.target) : k.target) + (k.derived ? ' (sum of lower targets)' : '');
       return '<div class="kc"><div class="lbl">' + esc(k.label) + '</div><div class="big">' + big + '</div><div class="mu" style="font-size:13px">' + esc(tgt) + '</div>' + achBar(k.achievement) + '<div style="margin-top:8px">' + achChip(k.achievement) + '</div><div class="mu" style="font-size:12px;margin-top:8px">' + esc(help[k.key]) + '</div></div>';
@@ -993,9 +1043,9 @@
   function drawCollections(box, d) {
     var why = d.kind === 'otc' ? 'Cash received on or before the due date. Loans that are not yet in default.' : d.kind === 'dd7' ? 'Cash received by 7 days after the due date. It builds on OTC as late payers catch up.' : 'All cash received so far on loans due this month. It keeps improving while collections continue.';
     box.innerHTML = '<p class="mu" style="margin:0 0 4px">' + esc(why) + ' Loans due from ' + esc(fd(d.days.length ? d.days[0].date : d.asAt)) + ' to ' + esc(fd(d.asAt)) + '.</p><div class="cg c3">' +
-      rcard(d.label + ' (month to date)', pcs(d.rate), d.loans + ' loans &middot; ' + kes(d.collected) + ' of ' + kes(d.due)) + rcard('Target', d.target === null ? '-' : d.target + '%', d.target === null ? 'Set it under Targets' : 'for ' + esc(d.month)) + '<div class="kc"><div class="lbl">Achievement</div><div style="margin:10px 0">' + achChip(d.achievement) + '</div>' + achBar(d.achievement) + '</div></div>' +
-      '<div class="kc" style="margin-top:16px"><h3>Month to date by day</h3>' + lineChart(d.days.map(function (x) { return { x: dd(x.date), v: x.mtdRate }; }), d.target, 'pct') + '</div>' +
-      '<div class="kc" style="margin-top:16px"><h3>Day by day</h3><p class="mu" style="font-size:13px;margin:0 0 8px">Each row is the loans that fell due that day. Month to date adds every day from the 1st up to that row.</p><div class="tw"><table class="t2" style="min-width:720px"><thead><tr><th>Due date</th><th class="n">Loans</th><th class="n">Amount due</th><th class="n">Collected</th><th class="n">Day rate</th><th class="n">Month to date</th></tr></thead><tbody>' +
+      rcard(d.label, pcs(d.rate), d.loans + ' loans &middot; ' + kes(d.collected) + ' of ' + kes(d.due)) + rcard('Target', d.target === null ? '-' : d.target + '%', d.target === null ? 'Set it under Targets' : 'for ' + esc(d.month)) + '<div class="kc"><div class="lbl">Achievement</div><div style="margin:10px 0">' + achChip(d.achievement) + '</div>' + achBar(d.achievement) + '</div></div>' +
+      '<div class="kc" style="margin-top:16px"><h3>Running total by day</h3>' + lineChart(d.days.map(function (x) { return { x: dd(x.date), v: x.mtdRate }; }), d.target, 'pct') + '</div>' +
+      '<div class="kc" style="margin-top:16px"><h3>Day by day</h3><p class="mu" style="font-size:13px;margin:0 0 8px">Each row is the loans that fell due that day. The last column adds every day from the start of the range up to that row.</p><div class="tw"><table class="t2" style="min-width:720px"><thead><tr><th>Due date</th><th class="n">Loans</th><th class="n">Amount due</th><th class="n">Collected</th><th class="n">Day rate</th><th class="n">Running total</th></tr></thead><tbody>' +
       d.days.slice().reverse().map(function (x) { return '<tr><td>' + esc(fd(x.date)) + '</td><td class="n">' + x.loans + '</td><td class="n">' + kes(x.due) + '</td><td class="n">' + kes(x.collected) + '</td><td class="n">' + pcs(x.rate) + '</td><td class="n"><b>' + pcs(x.mtdRate) + '</b></td></tr>'; }).join('') + '</tbody></table></div></div>' +
       byTable('By branch', d.byBranch, true) + byTable('By pair', d.byPair, true);
   }
@@ -1003,10 +1053,10 @@
     var money = d.kind === 'disb', big = money ? kes(d.total) : Number(d.total).toLocaleString('en-KE');
     var pts = d.days.map(function (x) { return { x: dd(x.date), v: d.kind === 'active' ? x.count : money ? x.mtdAmount : x.mtdCount }; });
     var head = { disb: 'Disbursements', 'new': 'New customers', repeat: 'Repeat customers', active: 'Active customers' }[d.kind];
-    box.innerHTML = '<p class="mu" style="margin:0 0 4px">' + (d.kind === 'active' ? 'Customers with a live loan, day by day, as at ' : 'Month to date as at ') + esc(fd(d.asAt)) + '.</p><div class="cg c3">' +
+    box.innerHTML = '<p class="mu" style="margin:0 0 4px">' + (d.kind === 'active' ? 'Customers with a live loan, day by day, up to ' : esc(fd(d.from)) + ' to ') + esc(fd(d.asAt)) + '.' + (d.targetsApply ? '' : ' Targets show when the dates start on the 1st of a month.') + '</p><div class="cg c3">' +
       rcard(head, big, money ? d.count + ' loans' : d.kind === 'active' ? 'live today' : 'this month') + rcard('Target', d.target === null ? '-' : (money ? kes(d.target) : d.target), d.target === null ? 'Set it under Targets' : d.derived ? 'sum of lower targets' : 'for ' + esc(d.month)) + '<div class="kc"><div class="lbl">Achievement</div><div style="margin:10px 0">' + achChip(d.achievement) + '</div>' + achBar(d.achievement) + '</div></div>' +
-      '<div class="kc" style="margin-top:16px"><h3>' + (d.kind === 'active' ? 'Active customers by day' : 'Month to date by day') + '</h3>' + lineChart(pts, d.target, 'n') + '</div>' +
-      '<div class="kc" style="margin-top:16px"><h3>Day by day</h3><div class="tw"><table class="t2" style="min-width:520px"><thead><tr><th>Date</th>' + (d.kind === 'active' ? '<th class="n">Active customers</th>' : '<th class="n">' + (money ? 'Loans' : 'Customers') + ' that day</th>' + (money ? '<th class="n">Amount that day</th><th class="n">Amount to date</th>' : '<th class="n">Month to date</th>')) + '</tr></thead><tbody>' +
+      '<div class="kc" style="margin-top:16px"><h3>' + (d.kind === 'active' ? 'Active customers by day' : 'Running total by day') + '</h3>' + lineChart(pts, d.target, 'n') + '</div>' +
+      '<div class="kc" style="margin-top:16px"><h3>Day by day</h3><div class="tw"><table class="t2" style="min-width:520px"><thead><tr><th>Date</th>' + (d.kind === 'active' ? '<th class="n">Active customers</th>' : '<th class="n">' + (money ? 'Loans' : 'Customers') + ' that day</th>' + (money ? '<th class="n">Amount that day</th><th class="n">Amount to date</th>' : '<th class="n">Running total</th>')) + '</tr></thead><tbody>' +
       d.days.slice().reverse().map(function (x) { return '<tr><td>' + esc(fd(x.date)) + '</td>' + (d.kind === 'active' ? '<td class="n"><b>' + x.count + '</b></td>' : '<td class="n">' + x.count + '</td>' + (money ? '<td class="n">' + kes(x.amount) + '</td><td class="n"><b>' + kes(x.mtdAmount) + '</b></td>' : '<td class="n"><b>' + x.mtdCount + '</b></td>')) + '</tr>'; }).join('') + '</tbody></table></div></div>' +
       byTable('By branch', d.byBranch, false, true) + byTable('By pair', d.byPair, false, true) +
       '<div class="kc" style="margin-top:16px"><h3>' + head + ' (' + d.rows.length + (d.more ? ' of ' + (d.rows.length + d.more) : '') + ')</h3>' + (d.rows.length ? '<div class="tw"><table class="t2" style="min-width:720px"><thead><tr><th>Customer</th><th>Phone</th><th>Pair</th><th>Loan</th><th class="n">Amount</th><th>' + (d.kind === 'active' ? 'Due date' : 'Disbursed') + '</th><th></th></tr></thead><tbody>' +
@@ -1021,7 +1071,7 @@
   }
   function drawUpcoming(box, d) {
     var rows = RDAY ? d.rows.filter(function (x) { return x.daysToDue === RDAY; }) : d.rows;
-    box.innerHTML = '<p class="mu" style="margin:0 0 4px">Loans falling due in the next 21 days (DD-1 to DD-21), as at ' + esc(fd(d.asAt)) + '. Tap a day to see its customers.</p><div class="cg c3">' + rcard('Loans coming due', d.total, 'in the next 21 days') + rcard('Balance coming due', kes(d.amount), 'still to be collected') + '</div>' +
+    box.innerHTML = '<p class="mu" style="margin:0 0 4px">Loans falling due from ' + esc(fd(d.from)) + ' to ' + esc(fd(d.to)) + ' (DD-1 to DD-21 from today, ' + esc(fd(d.asAt)) + '). Tap a day to see its customers.</p><div class="cg c3">' + rcard('Loans coming due', d.total, 'in the next 21 days') + rcard('Balance coming due', kes(d.amount), 'still to be collected') + '</div>' +
       '<div class="kc" style="margin-top:16px"><h3>By days before the due date</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px">' + d.days.map(function (x) { return '<button class="' + (RDAY === x.day ? '' : 'ghost') + '" data-ud="' + x.day + '" style="padding:10px 6px;text-align:center;line-height:1.3"><b>DD-' + x.day + '</b><br><span style="font-size:12px">' + dd(x.date) + '</span><br><b>' + x.count + '</b> <span style="font-size:11px">loans</span><br><span style="font-size:11px">' + kes(x.amount) + '</span></button>'; }).join('') + '</div>' + (RDAY ? '<p style="margin:10px 0 0"><button class="ghost" data-ud="0" style="padding:6px 12px">Show all days</button></p>' : '') + '</div>' +
       '<div class="kc" style="margin-top:16px"><h3>' + (RDAY ? 'Due in ' + RDAY + ' day' + (RDAY === 1 ? '' : 's') : 'All upcoming dues') + ' (' + rows.length + ')</h3>' + (rows.length ? '<div class="tw"><table class="t2" style="min-width:700px"><thead><tr><th>Customer</th><th>Phone</th><th>Pair</th><th>Loan</th><th>Due date</th><th>Days to due</th><th class="n">Balance</th><th></th></tr></thead><tbody>' +
       rows.map(function (x) { return '<tr><td><b>' + esc(x.name) + '</b></td><td><a href="tel:' + esc(x.phone) + '" style="color:var(--br);text-decoration:none">' + esc(showPhone(x.phone)) + '</a></td><td>' + esc(x.pair) + '</td><td>' + esc(x.loanId) + '</td><td>' + esc(fd(x.dueDate)) + '</td><td><span class="chip ' + (x.daysToDue <= 3 ? 'warn' : 'brand') + '">DD-' + x.daysToDue + '</span></td><td class="n"><b>' + kes(x.balance) + '</b></td><td>' + oBtn(x.applicationId) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty" style="padding:20px 0">Nothing falls due then.</div>') + '</div>';
@@ -1039,6 +1089,30 @@
       $('tsv').disabled = true; $('te').textContent = '';
       call('targets.set', { month: d.month, rows: rows }).then(function (r) { $('tsv').disabled = false; if (!r.ok) { $('te').textContent = eMsg(r); return; } $('tok').innerHTML = '<div class="card ok" style="margin-top:12px">Saved' + (r.data.saved ? ' (' + r.data.saved + ' changed).' : '. Nothing had changed.') + '</div>'; });
     };
+  }
+
+  // ---------- Report access (Super Admin only) ----------
+  var ACCKEYS = [['rep.score', 'Scorecard'], ['rep.dueToday', 'Due today'], ['rep.upcoming', 'Upcoming dues'], ['rep.otc', 'OTC collections'], ['rep.dd7', 'DD+7 collections'], ['rep.overall', 'Overall collections'], ['rep.disb', 'Disbursements'], ['rep.active', 'Active customers'], ['rep.new', 'New customers'], ['rep.repeat', 'Repeat customers'], ['targets.view', 'View targets'], ['targets.set', 'Set targets']];
+  function accView() {
+    VQ = false; AP = null; var FILT = '', LIST = [];
+    $('view').innerHTML = '<h2 style="margin:0 0 4px">Report access</h2><p class="mu" style="margin:0 0 10px">Choose which reports each person can open. What they see still follows their role: a pair sees its own pair, a Branch Manager sees the branch, everyone else sees all branches. Anyone left on the role default keeps what their role normally gets.</p>' +
+      '<input id="af" placeholder="Search a name, role or email" style="max-width:360px"><div id="al" style="margin-top:12px"><p class="mu">Loading...</p></div>';
+    function draw() {
+      var q = FILT.toLowerCase(), rows = LIST.filter(function (x) { return !q || (x.name + ' ' + x.role + ' ' + x.email).toLowerCase().indexOf(q) >= 0; });
+      $('al').innerHTML = rows.map(function (x) {
+        return '<div class="kc" style="margin-bottom:12px" data-u="' + esc(x.userId) + '"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b>' + esc(x.name) + '</b> <span class="mu">&middot; ' + esc(x.role) + '</span><br><span class="mu" style="font-size:13px">' + esc(x.email) + ' &middot; sees: ' + esc(x.scope) + '</span></div><span class="chip ' + (x.custom ? 'brand' : '') + '">' + (x.custom ? 'Custom access' : 'Role default') + '</span></div>' +
+          '<div class="accg">' + ACCKEYS.map(function (k) { return '<label class="ck" style="font-weight:400;margin:0"><input type="checkbox" data-k="' + k[0] + '"' + (x.keys.indexOf(k[0]) >= 0 ? ' checked' : '') + '> <span>' + k[1] + '</span></label>'; }).join('') + '</div>' +
+          '<div class="err" data-e></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button data-save>Save</button><button class="ghost" data-reset>Reset to role default</button><span data-ok class="mu"></span></div></div>';
+      }).join('') || '<p class="mu">Nobody matches.</p>';
+      document.querySelectorAll('#al [data-u]').forEach(function (card) {
+        var id = card.dataset.u, e = card.querySelector('[data-e]'), ok = card.querySelector('[data-ok]');
+        function send(keys) { e.textContent = ''; ok.textContent = ''; call('access.set', { userId: id, keys: keys }).then(function (r) { if (!r.ok) { e.textContent = eMsg(r); return; } call('access.list').then(function (l) { if (l.ok) { LIST = l.data; var y = FILT; draw(); var c2 = document.querySelector('#al [data-u="' + id + '"] [data-ok]'); if (c2) c2.textContent = 'Saved.'; } }); }); }
+        card.querySelector('[data-save]').onclick = function () { send([].slice.call(card.querySelectorAll('[data-k]')).filter(function (c) { return c.checked; }).map(function (c) { return c.dataset.k; })); };
+        card.querySelector('[data-reset]').onclick = function () { send(null); };
+      });
+    }
+    call('access.list').then(function (r) { if (!r.ok) { $('al').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div>'; return; } LIST = r.data; draw(); });
+    $('af').oninput = function () { FILT = this.value; draw(); };
   }
 
   // ---------- Customers (list and search) ----------
