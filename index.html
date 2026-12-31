@@ -15,7 +15,10 @@
   nav{display:none}
   body.signed .shell{display:grid;grid-template-columns:244px minmax(0,1fr);align-items:start}
   body.signed nav{display:block;position:sticky;top:0;align-self:start;padding:14px 12px 24px;border-right:1px solid var(--line);height:calc(100vh - 62px);overflow:auto;background:#fff}
-  nav .grp{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-weight:700;margin:18px 10px 4px}
+  nav .grp{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;border-radius:8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-weight:700;margin:14px 0 2px;padding:6px 10px;cursor:pointer;text-align:left}
+  nav .grp:hover{background:#f3f0f6}
+  nav .chev{font-size:12px;opacity:.7;letter-spacing:0}
+  nav button[data-p]{display:flex;justify-content:space-between;align-items:center}
   nav button{display:block;width:100%;text-align:left;background:transparent;color:var(--tx);padding:9px 12px;border-radius:10px;font-weight:600;margin:2px 0}
   nav button:hover{background:var(--soft)} nav button.on{background:#fbe0ee;color:var(--br)}
   nav button.sub{padding:7px 12px 7px 28px;font-weight:500;font-size:14px;color:#3b3646}nav button.sub.on{background:#fbe0ee;color:var(--br);font-weight:700}
@@ -140,7 +143,7 @@
   <div id="view"></div>
 </main></div>
 <script>
-  var BUILD = '2026-12-31.7';
+  var BUILD = '2026-12-31.8';
   var token = '', S = null, META = null, USERS = [], PAGE = 'home';
   var NEEDS_BRANCH = ['Loans Officer', 'Collections Officer', 'Branch Manager'], NEEDS_PAIR = ['Loans Officer', 'Collections Officer'];
 
@@ -209,18 +212,25 @@
   var NAVTABS = {}, TABORDER = [];
   var NAVGROUPS = [['', ['home']], ['Work', ['leads', 'onboarding', 'applications', 'verify', 'disb']], ['Customers and money', ['cust', 'coll', 'pay', 'bio']], ['Reports', ['rep']], ['Administration', ['markets', 'users', 'admins', 'racc', 'testdata']]];
   /** The left menu: grouped, with the report list nested under Reports while you are in it. */
+  var NAVCOL = {};
   function drawNav() {
     var h = '';
     NAVGROUPS.forEach(function (g) {
       var items = g[1].filter(function (k) { return NAVTABS[k]; }); if (!items.length) return;
-      if (g[0]) h += '<div class="grp">' + g[0] + '</div>';
+      var shut = g[0] && NAVCOL[g[0]];
+      if (g[0]) h += '<button class="grp" data-g="' + g[0] + '" aria-expanded="' + (shut ? 'false' : 'true') + '"><span>' + g[0] + '</span><span class="chev">' + (shut ? '&#9656;' : '&#9662;') + '</span></button>';
+      if (shut) return;
       items.forEach(function (k) {
-        h += '<button data-p="' + k + '" class="' + (PAGE === k ? 'on' : '') + '">' + NAVTABS[k] + '</button>';
-        if (k === 'rep' && PAGE === 'rep') RGROUPS.forEach(function (rg) { rg[1].forEach(function (i) { if (RK(i[2])) h += '<button class="sub ' + (RTAB === i[0] ? 'on' : '') + '" data-q="' + i[0] + '">' + i[1] + '</button>'; }); });
+        var repOpen = k === 'rep' && PAGE === 'rep' && !NAVCOL.repList;
+        h += '<button data-p="' + k + '" class="' + (PAGE === k ? 'on' : '') + '"' + (k === 'rep' && PAGE === 'rep' ? ' aria-expanded="' + repOpen + '"' : '') + '>' + NAVTABS[k] + (k === 'rep' && PAGE === 'rep' ? '<span class="chev">' + (repOpen ? '&#9662;' : '&#9656;') + '</span>' : '') + '</button>';
+        if (repOpen) RGROUPS.forEach(function (rg) { rg[1].forEach(function (i) { if (RK(i[2])) h += '<button class="sub ' + (RTAB === i[0] ? 'on' : '') + '" data-q="' + i[0] + '">' + i[1] + '</button>'; }); });
       });
     });
     $('nav').innerHTML = h;
-    document.querySelectorAll('nav [data-p]').forEach(function (b) { b.onclick = function () { document.body.classList.remove('menu'); go(b.dataset.p); }; });
+    document.querySelectorAll('nav [data-g]').forEach(function (b) { b.onclick = function () { NAVCOL[b.dataset.g] = !NAVCOL[b.dataset.g]; drawNav(); }; });
+    document.querySelectorAll('nav [data-p]').forEach(function (b) { b.onclick = function () {
+      if (b.dataset.p === 'rep' && PAGE === 'rep') { NAVCOL.repList = !NAVCOL.repList; drawNav(); return; }
+      NAVCOL.repList = false; document.body.classList.remove('menu'); go(b.dataset.p); }; });
     document.querySelectorAll('nav [data-q]').forEach(function (b) { b.onclick = function () { document.body.classList.remove('menu'); RTAB = b.dataset.q; go('rep'); }; });
   }
 
@@ -1137,9 +1147,8 @@
   }
   function drawUpcoming(box, d) {
     var rows = RDAY ? d.rows.filter(function (x) { return x.daysToDue === RDAY; }) : d.rows;
-    box.innerHTML = '<p class="mu" style="margin:0 0 4px">Loans falling due from ' + esc(fd(d.from)) + ' to ' + esc(fd(d.to)) + ' (DD-1 to DD-21 from today, ' + esc(fd(d.asAt)) + '). Tap a day to see its customers.</p><div class="cg c3">' + rcard('Loans coming due', d.total, 'in the next 21 days') + rcard('Balance coming due', kes(d.amount), 'still to be collected') + '</div>' +
-      '<div class="kc" style="margin-top:16px"><h3>By days before the due date</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px">' + d.days.map(function (x) { return '<button class="' + (RDAY === x.day ? '' : 'ghost') + '" data-ud="' + x.day + '" style="padding:10px 6px;text-align:center;line-height:1.3"><b>DD-' + x.day + '</b><br><span style="font-size:12px">' + dd(x.date) + '</span><br><b>' + x.count + '</b> <span style="font-size:11px">loans</span><br><span style="font-size:11px">' + kes(x.amount) + '</span></button>'; }).join('') + '</div>' + (RDAY ? '<p style="margin:10px 0 0"><button class="ghost" data-ud="0" style="padding:6px 12px">Show all days</button></p>' : '') + '</div>' +
-      '<div class="kc" style="margin-top:16px"><h3>' + (RDAY ? 'Due in ' + RDAY + ' day' + (RDAY === 1 ? '' : 's') : 'All upcoming dues') + ' (' + rows.length + ')</h3>' + (rows.length ? '<div class="tw"><table class="t2" style="min-width:700px"><thead><tr><th>Customer</th><th>Phone</th><th>Pair</th><th>Loan</th><th>Due date</th><th>Days to due</th><th class="n">Balance</th><th></th></tr></thead><tbody>' +
+    box.innerHTML = '<p class="mu" style="margin:0 0 4px">Loans falling due from ' + esc(fd(d.from)) + ' to ' + esc(fd(d.to)) + ' (DD-1 to DD-21 from today, ' + esc(fd(d.asAt)) + '). Use the DD filter above the list to narrow it to one day.</p><div class="cg c3">' + rcard('Loans coming due', d.total, 'in the next 21 days') + rcard('Balance coming due', kes(d.amount), 'still to be collected') + '</div>' +
+      '<div class="kc" style="margin-top:16px"><h3>All upcoming dues (' + rows.length + ')</h3><div class="mu" style="font-size:13px;margin:0 0 6px">Filter by days before the due date' + (RDAY ? ': showing DD-' + RDAY + ' only' : ': showing all days') + '</div><div class="chips" style="margin:0 0 14px"><button data-ud="0" class="' + (RDAY ? '' : 'on') + '">All days (' + d.total + ')</button>' + d.days.map(function (x) { return '<button data-ud="' + x.day + '" class="' + (RDAY === x.day ? 'on' : '') + '" title="' + esc(dd(x.date)) + ' - KES ' + x.amount + '">DD-' + x.day + ' (' + x.count + ')</button>'; }).join('') + '</div>' + (rows.length ? '<div class="tw"><table class="t2" style="min-width:700px"><thead><tr><th>Customer</th><th>Phone</th><th>Pair</th><th>Loan</th><th>Due date</th><th>Days to due</th><th class="n">Balance</th><th></th></tr></thead><tbody>' +
       rows.map(function (x) { return '<tr><td><b>' + esc(x.name) + '</b></td><td><a href="tel:' + esc(x.phone) + '" style="color:var(--br);text-decoration:none">' + esc(showPhone(x.phone)) + '</a></td><td>' + esc(x.pair) + '</td><td>' + esc(x.loanId) + '</td><td>' + esc(fd(x.dueDate)) + '</td><td><span class="chip ' + (x.daysToDue <= 3 ? 'warn' : 'brand') + '">DD-' + x.daysToDue + '</span></td><td class="n"><b>' + kes(x.balance) + '</b></td><td>' + oBtn(x.applicationId) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty" style="padding:20px 0">Nothing falls due then.</div>') + '</div>';
     document.querySelectorAll('[data-ud]').forEach(function (b) { b.onclick = function () { RDAY = +b.dataset.ud; drawUpcoming(box, d); }; });
     openBtns();
