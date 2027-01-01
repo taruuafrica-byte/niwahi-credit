@@ -186,7 +186,7 @@
   <div id="view"></div>
 </main></div>
 <script>
-  var BUILD = '2027-01-01.3';
+  var BUILD = '2027-01-01.4';
   var token = '', S = null, META = null, USERS = [], PAGE = 'home';
   var NEEDS_BRANCH = ['Loans Officer', 'Collections Officer', 'Branch Manager'], NEEDS_PAIR = ['Loans Officer', 'Collections Officer'];
 
@@ -1186,7 +1186,8 @@
   function drawCollections(box, d) {
     var why = d.kind === 'otc' ? 'Cash received on or before the due date. Loans that are not yet in default.' : d.kind === 'dd7' ? 'Cash received by 7 days after the due date. It builds on OTC as late payers catch up.' : 'All cash received so far on loans due this month. It keeps improving while collections continue.';
     box.innerHTML = '<p class="mu" style="margin:0 0 4px">' + esc(why) + ' Loans due from ' + esc(fd(d.days.length ? d.days[0].date : d.asAt)) + ' to ' + esc(fd(d.asAt)) + '.</p><div class="cg c3">' +
-      rcard(d.label, pcs(d.rate), d.loans + ' loans &middot; ' + kes(d.collected) + ' of ' + kes(d.due)) + rcard('Target', d.target === null ? '-' : d.target + '%', d.target === null ? 'Set it under Targets' : 'for ' + esc(d.month)) + '<div class="kc"><div class="lbl">Achievement</div><div style="margin:10px 0">' + achChip(d.achievement) + '</div>' + achBar(d.achievement) + '</div></div>' +
+      rcard(d.label, pcs(d.rate), d.loans + ' loans &middot; ' + kes(d.collected) + ' of ' + kes(d.due)) + rcard('Target', d.target === null ? '-' : d.target + '%', d.target === null ? 'Set it under Targets' : 'for ' + esc(d.month) + ' &middot; KES ' + Number(Math.round(d.due * d.target / 100)).toLocaleString('en-KE') + ' of ' + kes(d.due)) + '<div class="kc"><div class="lbl">Achievement</div><div style="margin:10px 0">' + achChip(d.achievement) + '</div>' + achBar(d.achievement) + '</div></div>' +
+      (d.target !== null && d.due > 0 ? (function () { var need = Math.round(d.due * d.target / 100), pct = need ? Math.min(100, Math.round(d.collected * 100 / need)) : 0, left = Math.max(0, need - d.collected); return '<div class="kc" style="margin-top:16px"><div class="lbl">Towards the ' + d.target + '% target (in shillings)</div><div class="big">' + kes(d.collected) + ' <span class="mu" style="font-weight:400;font-size:14px">of ' + kes(need) + ' needed on ' + kes(d.due) + ' due so far</span></div><div class="bar" style="margin-top:8px"><i style="width:' + pct + '%;background:#82BC00"></i></div><div class="mu" style="font-size:13px;margin-top:6px">' + pct + '% of the target amount collected &middot; ' + (left ? kes(left) + ' still to collect' : 'target amount reached') + '</div></div>'; })() : '') +
       '<div class="kc" style="margin-top:16px"><h3>Running total by day</h3>' + lineChart(d.days.map(function (x) { return { x: dd(x.date), v: x.mtdRate }; }), d.target, 'pct') + '</div>' +
       '<div class="kc" style="margin-top:16px"><h3>Day by day</h3><p class="mu" style="font-size:13px;margin:0 0 8px">Each row is the loans that fell due that day. The last column adds every day from the start of the range up to that row.</p><div class="tw"><table class="t2" style="min-width:720px"><thead><tr><th>Due date</th><th class="n">Loans</th><th class="n">Amount due</th><th class="n">Collected</th><th class="n">Day rate</th><th class="n">Running total</th></tr></thead><tbody>' +
       d.days.slice().reverse().map(function (x) { return '<tr><td>' + esc(fd(x.date)) + '</td><td class="n">' + x.loans + '</td><td class="n">' + kes(x.due) + '</td><td class="n">' + kes(x.collected) + '</td><td class="n">' + pcs(x.rate) + '</td><td class="n"><b>' + pcs(x.mtdRate) + '</b></td></tr>'; }).join('') + '</tbody></table></div></div>' +
@@ -1260,11 +1261,23 @@
     openBtns();
   }
   function drawTargets(box, d) {
-    var cur = nowLocal().slice(0, 7), closed = d.month < cur;
-    box.innerHTML = '<p class="mu" style="margin:0 0 8px">Targets for ' + esc(d.month) + '. Collections targets are percentages. Counts and disbursements add up from pairs to branch to company when you leave the higher level empty.' + (closed ? ' This month is closed.' : '') + '</p><div class="kc"><div class="tw"><table class="t2" style="min-width:960px"><thead><tr><th></th>' +
+    var cur = nowLocal().slice(0, 7), closed = d.month < cur, RATE = { otc: 1, dd7: 1, overall: 1 };
+    var tot = d.scopes[0] ? d.scopes[0].book : { loans: 0, amount: 0 };
+    var when = d.complete ? 'The book is complete: every loan that falls due this month has been disbursed.' : 'Still growing. Loans disbursed up to ' + esc(fd(d.completeOn)) + ' still fall due this month.';
+    var book = '<div class="kc"><h3 style="margin-top:0">Book that falls due in ' + esc(d.month) + '</h3><div class="cg c3">' +
+      rcard('Loans falling due', tot.loans, 'due ' + esc(fd(d.bookFrom)) + ' to ' + esc(fd(d.bookTo))) + rcard('Amount expected', kes(tot.amount), 'principal + interest + fees') + rcard('Book complete on', esc(fd(d.completeOn)), d.complete ? 'complete' : 'still growing') + '</div>' +
+      '<p class="mu" style="font-size:13px;margin:10px 0 0">' + when + ' Penalties are not included, they are only charged when a customer goes past the due date.' + (d.scopes[0] && d.scopes[0].type !== 'Company' ? ' The figures are for your own scope.' : '') + '</p></div>';
+    box.innerHTML = '<p class="mu" style="margin:0 0 8px">Targets for ' + esc(d.month) + '. Collections targets are percentages, with what each one means in shillings under the box. Counts and disbursements add up from pairs to branch to company when you leave the higher level empty.' + (closed ? ' This month is closed.' : '') + '</p>' + book + '<div class="kc" style="margin-top:16px"><div class="tw"><table class="t2" style="min-width:980px"><thead><tr><th>Scope</th><th class="n">Loans due</th><th class="n">Amount due</th>' +
       d.kpis.map(function (k) { return '<th class="n">' + esc(k.label) + '<br><span style="font-weight:400;text-transform:none">' + esc(k.unit) + '</span></th>'; }).join('') + '</tr></thead><tbody>' +
-      d.scopes.map(function (s, i) { return '<tr><td><b>' + esc(s.label) + '</b></td>' + d.kpis.map(function (k) { return '<td class="n"><input data-ts="' + i + '" data-tk="' + k.key + '" type="number" min="0" step="any" inputmode="decimal" value="' + esc(s.values[k.key]) + '" style="width:104px;text-align:right"' + (closed || !d.canSet ? ' disabled' : '') + '></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
+      d.scopes.map(function (s, i) { return '<tr><td><b>' + esc(s.label) + '</b></td><td class="n">' + s.book.loans + '</td><td class="n">' + kes(s.book.amount) + '</td>' + d.kpis.map(function (k) { return '<td class="n"><input data-ts="' + i + '" data-tk="' + k.key + '" type="number" min="0" step="any" inputmode="decimal" value="' + esc(s.values[k.key]) + '" style="width:104px;text-align:right"' + (closed || !d.canSet ? ' disabled' : '') + '>' + (RATE[k.key] ? '<div class="mu" style="font-size:12px" data-kes="' + i + '|' + k.key + '"></div>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
       (!closed && d.canSet ? '<div class="err" id="te"></div><div style="margin-top:12px"><button id="tsv">Save targets</button></div><div id="tok"></div>' : '') + '</div>';
+    function kesLines() {
+      document.querySelectorAll('[data-kes]').forEach(function (e) {
+        var p = e.dataset.kes.split('|'), inp = document.querySelector('[data-ts="' + p[0] + '"][data-tk="' + p[1] + '"]'), v = parseFloat(inp.value);
+        e.textContent = isNaN(v) || v <= 0 ? '' : '= ' + kes(Math.round(d.scopes[+p[0]].book.amount * v / 100));
+      });
+    }
+    document.querySelectorAll('[data-tk]').forEach(function (i) { i.oninput = kesLines; }); kesLines();
     if ($('tsv')) $('tsv').onclick = function () {
       var rows = []; document.querySelectorAll('[data-ts]').forEach(function (i) { var s = d.scopes[+i.dataset.ts]; rows.push({ scopeType: s.type, scopeId: s.id, kpi: i.dataset.tk, value: i.value }); });
       $('tsv').disabled = true; $('te').textContent = '';
