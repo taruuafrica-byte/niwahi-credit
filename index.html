@@ -193,7 +193,7 @@
   <div id="view"></div>
 </main></div>
 <script>
-  var BUILD = '2027-01-02.1';
+  var BUILD = '2027-01-02.2';
   var token = '', S = null, META = null, USERS = [], PAGE = 'home';
   var NEEDS_BRANCH = ['Loans Officer', 'Collections Officer', 'Branch Manager'], NEEDS_PAIR = ['Loans Officer', 'Collections Officer'];
 
@@ -1252,6 +1252,7 @@
       if (!acct) { var m = /Acc(?:ount)?\.?\s*(?:No\.?)?\s*[:\-]?\s*([A-Za-z0-9]+)/i.exec(det); if (m) acct = m[1]; }
       out.push({ rowNo: i + 2, transId: code, paidAt: upDate(get('date')), amount: paid, account: acct, payer: det.replace(/^Pay ?Bill from\s*/i, '').slice(0, 60) });
     });
+    out.sort(function (a, b) { var x = a.paidAt ? new Date(a.paidAt).getTime() : 9e15, y = b.paidAt ? new Date(b.paidAt).getTime() : 9e15; return x - y || a.rowNo - b.rowNo; });   // oldest first, whatever the order of the file
     UP.skipped = ignored; return out;
   }
   function upLoadXlsx(cb) {
@@ -1306,7 +1307,7 @@
   function upPreviewUi() {
     var d = UP.prev, s = d.summary, todo = s.Record[0] + s.Excess[0] + s.Hold[0];
     function tile(l, k, c) { return '<div><span>' + l + '</span><b' + (c ? ' style="color:' + c + '"' : '') + '>' + s[k][0] + '</b><span style="text-transform:none">' + (k === 'Skip' || k === 'Duplicate' ? (k === 'Duplicate' ? 'nothing will change' : 'not usable') : kes(s[k][1])) + '</span></div>'; }
-    var bad = d.rows.filter(function (x) { return x.result !== 'Record'; });
+    var bad = d.rows.filter(function (x) { return x.result !== 'Record' || x.flag; });
     $('upp').innerHTML = '<div class="card"><h3 style="margin:0 0 8px">2. What will happen</h3><div class="kg4">' + tile('Paid onto a loan', 'Record') + tile('Held as excess', 'Excess') + tile('Held as unmatched', 'Hold', 'var(--br)') + tile('Already in the system', 'Duplicate') + tile('Cannot be used', 'Skip') + '</div>' +
       (UP.skipped ? '<p class="mu" style="margin:0 0 8px">' + UP.skipped + ' other rows in the file were ignored because they are not payments in (charges, withdrawals or incomplete).</p>' : '') +
       '<div class="sbar"><select id="upfl"><option value="attn">Show rows that need attention (' + bad.length + ')</option><option value="all">Show all rows (' + d.rows.length + ')</option></select></div><div id="upt"></div>' +
@@ -1314,7 +1315,7 @@
     function table() {
       var list = $('upfl').value === 'all' ? d.rows : bad, show = list.slice(0, 200);
       $('upt').innerHTML = list.length ? '<div class="tw"><table class="t2" style="min-width:820px"><thead><tr><th>Row</th><th>M-Pesa code</th><th class="n">Amount</th><th>Account typed</th><th>Customer</th><th>What will happen</th></tr></thead><tbody>' +
-        show.map(function (x) { var c = ({ Record: 'good', Excess: 'warn', Hold: 'warn', Duplicate: '', Skip: 'bad' })[x.result]; return '<tr><td>' + x.rowNo + '</td><td>' + esc(x.transId) + '</td><td class="n">' + kes(x.amount) + '</td><td>' + esc(x.account || '-') + '</td><td>' + esc(x.customer || '-') + '</td><td><span class="chip ' + c + '">' + ({ Record: 'Record', Excess: 'Excess', Hold: 'Hold', Duplicate: 'Skip, already there', Skip: 'Cannot use' })[x.result] + '</span> <span class="mu" style="font-size:12px">' + esc(x.reason) + '</span></td></tr>'; }).join('') + '</tbody></table></div>' + (list.length > 200 ? '<p class="mu">Showing the first 200 of ' + list.length + '.</p>' : '') : '<p class="mu">Nothing needs attention.</p>';
+        show.map(function (x) { var c = ({ Record: 'good', Excess: 'warn', Hold: 'warn', Duplicate: '', Skip: 'bad' })[x.result]; return '<tr><td>' + x.rowNo + '</td><td>' + esc(x.transId) + '</td><td class="n">' + kes(x.amount) + '</td><td>' + esc(x.account || '-') + '</td><td>' + esc(x.customer || '-') + '</td><td><span class="chip ' + c + '">' + (x.flag ? 'Check: same amount' : ({ Record: 'Record', Excess: 'Excess', Hold: 'Hold', Duplicate: 'Skip, already there', Skip: 'Cannot use' })[x.result]) + '</span> <span class="mu" style="font-size:12px">' + esc(x.reason) + '</span></td></tr>'; }).join('') + '</tbody></table></div>' + (list.length > 200 ? '<p class="mu">Showing the first 200 of ' + list.length + '.</p>' : '') : '<p class="mu">Nothing needs attention.</p>';
     }
     $('upfl').onchange = table; table();
     $('upcx').onclick = upView;
