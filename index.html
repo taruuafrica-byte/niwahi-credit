@@ -193,7 +193,7 @@
   <div id="view"></div>
 </main></div>
 <script>
-  var BUILD = '2027-01-01.6';
+  var BUILD = '2027-01-02.1';
   var token = '', S = null, META = null, USERS = [], PAGE = 'home';
   var NEEDS_BRANCH = ['Loans Officer', 'Collections Officer', 'Branch Manager'], NEEDS_PAIR = ['Loans Officer', 'Collections Officer'];
 
@@ -259,6 +259,7 @@
     if (has('collections.queue')) addTab('coll', 'Collections');
     if (has('payments.record')) addTab('pay', 'Payments');
     if (has('paybill.list')) addTab('pb', 'Paybill payments');
+    if (has('paybill.upload.preview')) addTab('up', 'Upload payments');
     if (has('paybill.unmatched')) addTab('unm', 'Unmatched payments');
     if (has('excess.list')) addTab('xs', 'Customer excess');
     if (has('biodata.find')) addTab('bio', 'Corrections');
@@ -277,7 +278,7 @@
   }
 
   var NAVTABS = {}, TABORDER = [];
-  var NAVGROUPS = [['', ['home']], ['Work', ['leads', 'onboarding', 'applications', 'verify', 'disb']], ['Customers and money', ['cust', 'coll', 'pay', 'pb', 'unm', 'xs', 'bio', 'bioq']], ['Reports', ['rep']], ['Administration', ['markets', 'users', 'admins', 'racc', 'testdata']]];
+  var NAVGROUPS = [['', ['home']], ['Work', ['leads', 'onboarding', 'applications', 'verify', 'disb']], ['Customers and money', ['cust', 'coll', 'pay', 'pb', 'up', 'unm', 'xs', 'bio', 'bioq']], ['Reports', ['rep']], ['Administration', ['markets', 'users', 'admins', 'racc', 'testdata']]];
   /** The left menu: grouped, with the report list nested under Reports while you are in it. */
   var NAVCOL = {};
   function drawNav() {
@@ -312,6 +313,7 @@
     if (p === 'cust') return custView();
     if (p === 'pay') return payView();
     if (p === 'pb') return pbView();
+    if (p === 'up') return upView();
     if (p === 'unm') return unmView();
     if (p === 'xs') return xsView();
     if (p === 'bio') return bioView();
@@ -328,7 +330,7 @@
   }
 
   var CORE = [["Reliability", "<path d=\"M12 2.8l2.3 1.5 2.8-.2 1.2 2.5 2.4 1.4-.5 2.8 1 2.6-1.8 2.1-.3 2.8-2.7.8-1.9 2-2.5-1.2-2.5 1.200-1.900-2-2.700-.8-.3-2.800L2.900 13.200l1-2.600-.5-2.800 2.400-1.400L6.900 3.900l2.800.2z\"/><path d=\"M8.400 12.100l2.500 2.500 4.800-4.900\"/>"], ["Efficiency", "<path d=\"M13 2L4.500 13.500H11L10 22l8.500-11.500H12z\"/>"], ["Transparency", "<circle cx=\"10.500\" cy=\"10.500\" r=\"6.500\"/><path d=\"M15.500 15.500L21 21\"/>"], ["People focus", "<circle cx=\"9\" cy=\"8\" r=\"3.200\"/><path d=\"M3 20c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500\"/><path d=\"M16 4.900a3.200 3.200 0 010 6.200M18 14.800c2 .7 3.500 2.400 3.500 5.200\"/>"], ["Responsiveness", "<path d=\"M12 3C6.800 3 3 6.500 3 11c0 2.200 1 4.200 2.600 5.600L4.800 21l4.300-1.800c.9.2 1.900.3 2.900.3 5.200 0 9-3.500 9-8.500S17.200 3 12 3z\"/><path d=\"M8 11.500c1-.9 2-.9 2.800 0s1.900.9 2.800 0 1.700-.9 2.600 0\"/>"]];
-  var TILE = { leads: ['Leads', 'Capture and follow up new customers'], onboarding: ['Onboarding', 'Register customers and prepare their loans'], applications: ['Applications', 'Loan applications in progress'], verify: ['Approvals', 'Applications waiting for your decision'], disb: ['Disbursements', 'Record M-Pesa disbursements'], cust: ['Customers', 'Search customers and see their loan standing'], coll: ['Collections', 'Loans due and follow-up'], pay: ['Payments', 'Record and match payments'], pb: ['Paybill payments', 'Every M-Pesa paybill payment, recorded automatically'], unm: ['Unmatched payments', 'Paybill money that could not be placed'], xs: ['Customer excess', 'Money paid above what is owed'], bio: ['Corrections', 'Ask for a change to protected customer details'], bioq: ['Correction approvals', 'Approve or reject requested corrections'], rep: ['Reports', 'Scorecard, collections and targets'], markets: ['Markets', 'Markets and branches'], users: ['People', 'Staff and their branches'], admins: ['Administrators', 'Administrator rights'], racc: ['Report access', 'Who can open which report'], testdata: ['Test data', 'Demo customers for trying the reports'] };
+  var TILE = { leads: ['Leads', 'Capture and follow up new customers'], onboarding: ['Onboarding', 'Register customers and prepare their loans'], applications: ['Applications', 'Loan applications in progress'], verify: ['Approvals', 'Applications waiting for your decision'], disb: ['Disbursements', 'Record M-Pesa disbursements'], cust: ['Customers', 'Search customers and see their loan standing'], coll: ['Collections', 'Loans due and follow-up'], pay: ['Payments', 'Record and match payments'], up: ['Upload payments', 'Record payments in bulk from a statement'], pb: ['Paybill payments', 'Every M-Pesa paybill payment, recorded automatically'], unm: ['Unmatched payments', 'Paybill money that could not be placed'], xs: ['Customer excess', 'Money paid above what is owed'], bio: ['Corrections', 'Ask for a change to protected customer details'], bioq: ['Correction approvals', 'Approve or reject requested corrections'], rep: ['Reports', 'Scorecard, collections and targets'], markets: ['Markets', 'Markets and branches'], users: ['People', 'Staff and their branches'], admins: ['Administrators', 'Administrator rights'], racc: ['Report access', 'Who can open which report'], testdata: ['Test data', 'Demo customers for trying the reports'] };
   function home() {
     var d = new Date(), hr = d.getHours(), g = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening', first = String(S.name || '').split(' ')[0] || 'there';
     var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], mons = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -1061,7 +1063,7 @@
         var d = r.data, k = d.stats;
         $('pbk').innerHTML = '<div class="kg4"><div><span>Received today</span><b>' + kes(k.today) + '</b></div><div><span>Payments today</span><b>' + k.count + '</b></div><div><span>Recorded automatically</span><b>' + k.auto + '</b></div><div><span>Waiting in Unmatched</span><b style="color:var(--br)">' + k.waiting + '</b></div></div>';
         $('pbt').innerHTML = d.rows.length ? '<div class="tw"><table class="t2" style="min-width:900px"><thead><tr><th>Time</th><th>M-Pesa code</th><th>Paid by</th><th>Account no. typed</th><th>Customer</th><th class="n">Amount</th><th>Status</th></tr></thead><tbody>' +
-          d.rows.map(function (x) { return '<tr title="' + esc(x.reason) + '"><td>' + fdt(x.paidAt) + '</td><td>' + esc(x.transId) + '</td><td>' + esc(x.payer || x.payerName) + '</td><td>' + esc(x.billRef) + '</td><td>' + esc(x.customer || '-') + '</td><td class="n">' + kes(x.amount) + '</td><td>' + pbChip(x.status) + (x.reason ? '<div class="mu" style="font-size:12px;white-space:normal;max-width:260px">' + esc(x.reason) + '</div>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>' + pager(d)
+          d.rows.map(function (x) { return '<tr title="' + esc(x.reason) + '"><td>' + fdt(x.paidAt) + '</td><td>' + esc(x.transId) + '</td><td>' + esc(x.payer || x.payerName) + (x.source === 'Upload' ? '<div class="mu" style="font-size:12px">Uploaded</div>' : '') + '</td><td>' + esc(x.billRef) + '</td><td>' + esc(x.customer || '-') + '</td><td class="n">' + kes(x.amount) + '</td><td>' + pbChip(x.status) + (x.reason ? '<div class="mu" style="font-size:12px;white-space:normal;max-width:260px">' + esc(x.reason) + '</div>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>' + pager(d)
           : '<div class="card"><p class="mu" style="margin:0">No payments match.</p></div>';
         document.querySelectorAll('[data-pg]').forEach(function (b) { b.onclick = function () { PBS.page += +b.dataset.pg; load(); }; });
       });
@@ -1084,7 +1086,7 @@
         held.map(function (x) { return '<tr><td>' + fdt(x.paidAt) + '</td><td>' + esc(x.transId) + '</td><td class="n">' + kes(x.amount) + '</td><td>' + esc(x.payer || x.payerName) + '</td><td>' + esc(x.billRef || '-') + '</td><td style="white-space:normal;max-width:260px">' + esc(x.reason) + (x.decisionNote ? '<div class="mu" style="font-size:12px">Sent back: ' + esc(x.decisionNote) + '</div>' : '') + '</td><td>' + (d.canPropose ? '<button data-as="' + esc(x.transId) + '">Assign</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="mu" style="padding:16px;margin:0">Nothing is waiting to be assigned.</p>') + '</div>';
       h += '<h3 style="margin:24px 0 8px">Waiting for confirmation (' + d.proposed.length + ')</h3><p class="mu" style="margin:0 0 10px">After the Operations Administrator picks a customer, a Verification Agent confirms before any money is placed.</p><div class="tw">' +
         (prop.length ? '<table class="t2" style="min-width:900px"><thead><tr><th>M-Pesa code</th><th class="n">Amount</th><th>Proposed customer</th><th>Proposed by</th><th>Note</th><th></th></tr></thead><tbody>' +
-        prop.map(function (x) { return '<tr><td>' + esc(x.transId) + '</td><td class="n">' + kes(x.amount) + '</td><td><b>' + esc(x.proposedCustomer) + '</b></td><td>' + esc(x.proposedBy) + '</td><td style="white-space:normal;max-width:260px">' + esc(x.proposedNote) + '</td><td>' + (d.canDecide ? '<button data-cf="' + esc(x.transId) + '">Review</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="mu" style="padding:16px;margin:0">Nothing is waiting for confirmation.</p>') + '</div>';
+        prop.map(function (x) { return '<tr><td>' + esc(x.transId) + '</td><td class="n">' + kes(x.amount) + '</td><td><b>' + esc(x.proposedCustomer) + '</b></td><td>' + esc(x.proposedBy) + '</td><td style="white-space:normal;max-width:260px">' + esc(x.proposedNote) + '</td><td>' + (x.canConfirm ? '<button data-cf="' + esc(x.transId) + '">Review</button>' : '<span class="mu" style="font-size:12px">Waiting for the ' + esc(x.confirmRole) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="mu" style="padding:16px;margin:0">Nothing is waiting for confirmation.</p>') + '</div>';
       $('view').innerHTML = h;
       $('uq').oninput = debounce(function () { UNQ = $('uq').value; var pos = $('uq').selectionStart; unmView(); setTimeout(function () { var i = $('uq'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }, 60); }, 350);
       document.querySelectorAll('[data-as]').forEach(function (b) { b.onclick = function () { assignPop(d.held.filter(function (x) { return x.transId === b.dataset.as; })[0]); }; });
@@ -1190,6 +1192,156 @@
       }
       if (x.can.paid) E('xpd').onclick = function () { var me = this; me.disabled = true; call('excess.paid', { excessId: id, mpesaRef: E('xpr').value, amount: x.remaining }).then(function (r) { if (!r.ok) return fail(r, me); done(); }); };
     });
+  }
+
+  // ---------- Bulk upload of a payment statement ----------
+  var UP = { rows: [], head: [], fileName: '', map: {}, prev: null, skipped: 0 };
+  function csvParse(t) {
+    var rows = [], row = [], f = '', q = false, i = 0, ch;
+    t = String(t).replace(/^\uFEFF/, '');
+    var dl = (t.split('\n')[0].split(';').length > t.split('\n')[0].split(',').length) ? ';' : ',';
+    for (; i < t.length; i++) {
+      ch = t[i];
+      if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === dl) { row.push(f); f = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+      else f += ch;
+    }
+    if (f.length || row.length) { row.push(f); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+  }
+  var UPSYN = {
+    code: ['receiptno', 'receipt', 'receiptnumber', 'transid', 'transactionid', 'mpesacode', 'mpesareceipt', 'code'],
+    date: ['completiontime', 'transactiondate', 'datetime', 'date', 'transtime', 'paymentdate', 'time', 'initiationtime'],
+    paid: ['paidin', 'transamount', 'amountpaid', 'amount', 'credit'],
+    acct: ['acno', 'accno', 'accountno', 'accountnumber', 'account', 'billrefnumber', 'billref', 'acctno', 'accountref', 'reference'],
+    payer: ['otherpartyinfo', 'details', 'payer', 'customername', 'name', 'description'],
+    status: ['transactionstatus', 'status'],
+    out: ['withdrawn', 'debit']
+  };
+  function upGuess(head) {
+    var norm = head.map(function (h) { return String(h).toLowerCase().replace(/[^a-z0-9]/g, ''); }), map = {};
+    Object.keys(UPSYN).forEach(function (k) { for (var j = 0; j < UPSYN[k].length && map[k] === undefined; j++) { var i = norm.indexOf(UPSYN[k][j]); if (i >= 0) map[k] = i; } });
+    if (map.payer === undefined) { var d = norm.indexOf('details'); if (d >= 0) map.payer = d; }
+    return map;
+  }
+  function upNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; }
+  var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  function upDate(v) {
+    var t = String(v == null ? '' : v).trim(), m, y, mo, d, hh = 12, mi = 0, ss = 0, ap;
+    if (!t) return '';
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(t))) { y = +m[1]; mo = +m[2]; d = +m[3]; if (m[4] !== undefined) { hh = +m[4]; mi = +m[5]; ss = +(m[6] || 0); } }
+    else if ((m = /^(\d{1,2})[\/\-. ](\d{1,2})[\/\-. ](\d{4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?)?/.exec(t))) { d = +m[1]; mo = +m[2]; y = +m[3]; if (m[4] !== undefined) { hh = +m[4]; mi = +m[5]; ss = +(m[6] || 0); ap = m[7]; if (ap) { ap = ap.toLowerCase(); if (ap === 'pm' && hh < 12) hh += 12; if (ap === 'am' && hh === 12) hh = 0; } } }
+    else if ((m = /^(\d{1,2})[\- ]([A-Za-z]{3})[A-Za-z]*[\- ,]+(\d{4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(t))) { d = +m[1]; mo = MON[m[2].toLowerCase()]; y = +m[3]; if (m[4] !== undefined) { hh = +m[4]; mi = +m[5]; ss = +(m[6] || 0); } }
+    else return '';
+    if (!mo || mo > 12 || d < 1 || d > 31) return '';
+    function z(n) { return ('0' + n).slice(-2); }
+    var dt = new Date(y + '-' + z(mo) + '-' + z(d) + 'T' + z(hh) + ':' + z(mi) + ':' + z(ss) + '+03:00');
+    return isNaN(dt.getTime()) ? '' : dt.toISOString();
+  }
+  function upBuild() {
+    var M = UP.map, out = [], ignored = 0;
+    UP.rows.forEach(function (r, i) {
+      var get = function (k) { return M[k] === undefined || M[k] === '' ? '' : r[+M[k]]; };
+      var code = String(get('code') || '').trim(), st = String(get('status') || '').trim(), paid = upNum(get('paid')), outAmt = upNum(get('out'));
+      if (!code) { ignored++; return; }
+      if (st && !/complete|success/i.test(st)) { ignored++; return; }
+      if (M.out !== undefined && M.out !== '' && outAmt > 0 && !(paid > 0)) { ignored++; return; }
+      var det = String(get('payer') || ''), acct = String(get('acct') || '').trim();
+      if (!acct) { var m = /Acc(?:ount)?\.?\s*(?:No\.?)?\s*[:\-]?\s*([A-Za-z0-9]+)/i.exec(det); if (m) acct = m[1]; }
+      out.push({ rowNo: i + 2, transId: code, paidAt: upDate(get('date')), amount: paid, account: acct, payer: det.replace(/^Pay ?Bill from\s*/i, '').slice(0, 60) });
+    });
+    UP.skipped = ignored; return out;
+  }
+  function upLoadXlsx(cb) {
+    if (window.XLSX) return cb();
+    var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = cb; s.onerror = function () { cb('Could not load the Excel reader. Save the file as CSV and upload that instead.'); }; document.head.appendChild(s);
+  }
+  function upRead(file, done) {
+    var rd = new FileReader();
+    if (/\.(xlsx|xls)$/i.test(file.name)) {
+      rd.onload = function () { upLoadXlsx(function (err) { if (err) return done(err); try { var wb = XLSX.read(rd.result, { type: 'array', cellDates: true }); var ws = wb.Sheets[wb.SheetNames[0]]; done(null, XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, dateNF: 'yyyy-mm-dd hh:mm:ss', defval: '' })); } catch (e) { done('Could not read this Excel file. Save it as CSV and try again.'); } }); };
+      rd.readAsArrayBuffer(file);
+    } else { rd.onload = function () { done(null, csvParse(rd.result)); }; rd.readAsText(file); }
+  }
+  function upDl(name, rows) {
+    var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function upView() {
+    UP = { rows: [], head: [], fileName: '', map: {}, prev: null, skipped: 0 };
+    $('view').innerHTML = '<h2 style="margin:0 0 4px">Upload payments</h2><p class="mu" style="margin:0 0 14px">Record many payments at once from the paybill statement (CSV or Excel). Each payment is matched to a customer by the ID number in the account column. Nothing is recorded until you check the file and confirm.</p>' +
+      '<div class="card"><h3 style="margin:0 0 8px">1. Choose the statement</h3><input type="file" id="upf" accept=".csv,.xlsx,.xls,text/csv"><div id="upm"></div></div><div id="upp"></div><div id="upr"></div>';
+    $('upf').onchange = function () {
+      var f = this.files[0]; if (!f) return; UP.fileName = f.name; $('upm').innerHTML = '<p class="mu">Reading...</p>'; $('upp').innerHTML = ''; $('upr').innerHTML = '';
+      upRead(f, function (err, data) {
+        if (err) { $('upm').innerHTML = '<div class="err">' + esc(err) + '</div>'; return; }
+        // the header is the first row that holds a recognisable column name
+        var hi = 0; for (var i = 0; i < Math.min(data.length, 25); i++) { var g = upGuess(data[i].map(String)); if (g.code !== undefined && g.paid !== undefined) { hi = i; break; } }
+        UP.head = data[hi].map(String); UP.rows = data.slice(hi + 1); UP.map = upGuess(UP.head);
+        upMapUi();
+      });
+    };
+  }
+  function upMapUi() {
+    var labels = [['code', 'M-Pesa code (receipt no.)', true], ['date', 'Date and time', true], ['paid', 'Amount paid in', true], ['acct', 'Account number (ID number)', false], ['payer', 'Details or payer name', false], ['status', 'Status (optional)', false], ['out', 'Withdrawn (optional)', false]];
+    function opts(k, req) { return '<option value="">' + (req ? 'Choose a column' : (k === 'acct' ? 'Take from the Details column' : 'None')) + '</option>' + UP.head.map(function (h, i) { return '<option value="' + i + '"' + (UP.map[k] === i ? ' selected' : '') + '>' + esc(h || ('Column ' + (i + 1))) + '</option>'; }).join(''); }
+    $('upm').innerHTML = '<p class="mu" style="margin:10px 0">' + esc(UP.fileName) + ' &middot; ' + UP.rows.length + ' rows. Check that each item below points to the right column.</p>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">' + labels.map(function (l) { return '<label>' + l[1] + '<select data-um="' + l[0] + '">' + opts(l[0], l[2]) + '</select></label>'; }).join('') + '</div>' +
+      '<div class="err" id="upe"></div><div style="margin-top:12px"><button id="upck">2. Check the file</button></div>';
+    document.querySelectorAll('[data-um]').forEach(function (s) { s.onchange = function () { UP.map[s.dataset.um] = s.value === '' ? undefined : +s.value; }; });
+    $('upck').onclick = upCheck;
+  }
+  function upCheck() {
+    var er = $('upe'); er.textContent = '';
+    if (UP.map.code === undefined || UP.map.date === undefined || UP.map.paid === undefined) { er.textContent = 'Choose the M-Pesa code, date and amount columns.'; return; }
+    var rows = upBuild(); if (!rows.length) { er.textContent = 'No payment rows were found. Check the column choices.'; return; }
+    var btn = $('upck'); btn.disabled = true; $('upp').innerHTML = '';
+    call('paybill.upload.preview', { rows: rows }).then(function (r) {
+      btn.disabled = false; if (!r.ok) { er.textContent = eMsg(r); return; }
+      UP.prev = r.data; UP.send = rows; upPreviewUi();
+    });
+  }
+  function upPreviewUi() {
+    var d = UP.prev, s = d.summary, todo = s.Record[0] + s.Excess[0] + s.Hold[0];
+    function tile(l, k, c) { return '<div><span>' + l + '</span><b' + (c ? ' style="color:' + c + '"' : '') + '>' + s[k][0] + '</b><span style="text-transform:none">' + (k === 'Skip' || k === 'Duplicate' ? (k === 'Duplicate' ? 'nothing will change' : 'not usable') : kes(s[k][1])) + '</span></div>'; }
+    var bad = d.rows.filter(function (x) { return x.result !== 'Record'; });
+    $('upp').innerHTML = '<div class="card"><h3 style="margin:0 0 8px">2. What will happen</h3><div class="kg4">' + tile('Paid onto a loan', 'Record') + tile('Held as excess', 'Excess') + tile('Held as unmatched', 'Hold', 'var(--br)') + tile('Already in the system', 'Duplicate') + tile('Cannot be used', 'Skip') + '</div>' +
+      (UP.skipped ? '<p class="mu" style="margin:0 0 8px">' + UP.skipped + ' other rows in the file were ignored because they are not payments in (charges, withdrawals or incomplete).</p>' : '') +
+      '<div class="sbar"><select id="upfl"><option value="attn">Show rows that need attention (' + bad.length + ')</option><option value="all">Show all rows (' + d.rows.length + ')</option></select></div><div id="upt"></div>' +
+      '<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">' + (todo ? '<button id="upgo">3. Record ' + todo + ' payments</button>' : '') + '<button class="ghost" id="upcx">Cancel</button></div></div>';
+    function table() {
+      var list = $('upfl').value === 'all' ? d.rows : bad, show = list.slice(0, 200);
+      $('upt').innerHTML = list.length ? '<div class="tw"><table class="t2" style="min-width:820px"><thead><tr><th>Row</th><th>M-Pesa code</th><th class="n">Amount</th><th>Account typed</th><th>Customer</th><th>What will happen</th></tr></thead><tbody>' +
+        show.map(function (x) { var c = ({ Record: 'good', Excess: 'warn', Hold: 'warn', Duplicate: '', Skip: 'bad' })[x.result]; return '<tr><td>' + x.rowNo + '</td><td>' + esc(x.transId) + '</td><td class="n">' + kes(x.amount) + '</td><td>' + esc(x.account || '-') + '</td><td>' + esc(x.customer || '-') + '</td><td><span class="chip ' + c + '">' + ({ Record: 'Record', Excess: 'Excess', Hold: 'Hold', Duplicate: 'Skip, already there', Skip: 'Cannot use' })[x.result] + '</span> <span class="mu" style="font-size:12px">' + esc(x.reason) + '</span></td></tr>'; }).join('') + '</tbody></table></div>' + (list.length > 200 ? '<p class="mu">Showing the first 200 of ' + list.length + '.</p>' : '') : '<p class="mu">Nothing needs attention.</p>';
+    }
+    $('upfl').onchange = table; table();
+    $('upcx').onclick = upView;
+    if ($('upgo')) $('upgo').onclick = upCommit;
+  }
+  function upCommit() {
+    var rows = UP.send, batch = 'UP-' + Date.now().toString(36).toUpperCase(), i = 0, tot = { Record: 0, Excess: 0, Hold: 0, Duplicate: 0, Skip: 0, Error: 0 }, log = [];
+    $('upgo').disabled = true; $('upcx').disabled = true;
+    $('upr').innerHTML = '<div class="card"><h3 style="margin:0 0 8px">Recording...</h3><div class="tl2"><i id="upbar" style="width:0%"></i></div><p class="mu" id="upn">0 of ' + rows.length + '</p><div class="err" id="upre"></div></div>';
+    function next() {
+      if (i >= rows.length) return finish();
+      var chunk = rows.slice(i, i + 20);
+      call('paybill.upload.commit', { rows: chunk, batch: batch, fileName: UP.fileName }).then(function (r) {
+        if (!r.ok) { $('upre').textContent = eMsg(r) + ' Nothing is lost: you can upload the same file again and rows already recorded are skipped.'; $('upcx').disabled = false; return; }
+        Object.keys(r.data.done).forEach(function (k) { tot[k] += r.data.done[k]; }); log = log.concat(r.data.rows); i += chunk.length;
+        $('upbar').style.width = Math.round(i / rows.length * 100) + '%'; $('upn').textContent = Math.min(i, rows.length) + ' of ' + rows.length; next();
+      });
+    }
+    function finish() {
+      var att = log.filter(function (x) { return x.result === 'Hold' || x.result === 'Skip' || x.result === 'Error' || x.result === 'Excess'; });
+      $('upr').innerHTML = '<div class="card ok"><h3 style="margin:0 0 8px">Done</h3><p style="margin:0 0 8px"><b>' + tot.Record + '</b> paid onto loans &middot; <b>' + tot.Excess + '</b> held as excess &middot; <b>' + tot.Hold + '</b> held as unmatched &middot; ' + tot.Duplicate + ' already there &middot; ' + tot.Skip + ' not usable' + (tot.Error ? ' &middot; <b>' + tot.Error + ' failed</b>' : '') + '.</p>' +
+        '<p class="mu" style="margin:0 0 10px">Batch ' + esc(batch) + '. Unmatched rows are in <b>Unmatched payments</b>: assign a customer there, and the <b>Head of Business</b> confirms.</p>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="upd">Download the list of rows that need attention</button><button class="ghost" id="upnew">Upload another file</button></div></div>';
+      $('upd').onclick = function () { upDl('payments-upload-' + batch + '.csv', [['Row', 'M-Pesa code', 'Result', 'Reason']].concat(att.map(function (x) { return [x.rowNo, x.transId, x.result, x.reason]; }))); };
+      $('upnew').onclick = upView; $('upcx').disabled = false;
+    }
+    next();
   }
 
   // ---------- Customer corrections (Operations Administrator with the biodata right) ----------
