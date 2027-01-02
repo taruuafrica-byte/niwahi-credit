@@ -133,6 +133,13 @@
   .lh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
   .empty{text-align:center;padding:34px 12px;color:var(--mu)}.empty svg{color:#cfc8d8;margin-bottom:8px}
   .alertc{background:linear-gradient(135deg,#fff5fa,#fbe0ee);border:1px solid #f2bdd8;border-radius:16px;padding:16px 18px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+  .pbm{position:fixed;inset:0;background:rgba(20,10,30,.62);display:grid;place-items:center;z-index:50;padding:18px}.pbm>.box{background:#fff;border-radius:18px;padding:24px;width:min(96vw,800px);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .pbm h2{margin:0 0 4px}.pbx{float:right;background:none;color:var(--mu);font-size:24px;padding:0 6px;border:0;line-height:1}
+  .kg4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 16px}.kg4>div{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fff}.kg4 span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}.kg4 b{font-size:22px}
+  .sbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.sbar input{flex:1;min-width:220px}.sbar select{min-width:200px}
+  table.t2 tr.clk{cursor:pointer}table.t2 tr.clk:hover{background:#fdf0f7}
+  .dm{width:100%;border-collapse:collapse;margin:8px 0}.dm th,.dm td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;font-size:14px}.dm th{background:var(--soft);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}.dm td.ch{text-align:center;font-size:16px}
+  .pgr{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:12px;color:var(--mu);font-size:14px}
   .modal{position:fixed;inset:0;background:rgba(20,10,30,.72);display:grid;place-items:center;z-index:50;padding:18px}
   .modal div{background:#fff;border-radius:18px;padding:14px;max-width:min(94vw,780px);max-height:92vh;overflow:auto}.modal img{max-width:100%;border-radius:10px;display:block}
   .tm{position:relative;padding-left:22px;margin-top:6px}.tm:before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line)}
@@ -186,7 +193,7 @@
   <div id="view"></div>
 </main></div>
 <script>
-  var BUILD = '2027-01-01.5';
+  var BUILD = '2027-01-01.6';
   var token = '', S = null, META = null, USERS = [], PAGE = 'home';
   var NEEDS_BRANCH = ['Loans Officer', 'Collections Officer', 'Branch Manager'], NEEDS_PAIR = ['Loans Officer', 'Collections Officer'];
 
@@ -251,6 +258,9 @@
     if (has('customers.list')) addTab('cust', 'Customers');
     if (has('collections.queue')) addTab('coll', 'Collections');
     if (has('payments.record')) addTab('pay', 'Payments');
+    if (has('paybill.list')) addTab('pb', 'Paybill payments');
+    if (has('paybill.unmatched')) addTab('unm', 'Unmatched payments');
+    if (has('excess.list')) addTab('xs', 'Customer excess');
     if (has('biodata.find')) addTab('bio', 'Corrections');
     if (has('biodata.decide')) addTab('bioq', 'Correction approvals');
     if (S.reportKeys && S.reportKeys.length) addTab('rep', 'Reports');
@@ -267,7 +277,7 @@
   }
 
   var NAVTABS = {}, TABORDER = [];
-  var NAVGROUPS = [['', ['home']], ['Work', ['leads', 'onboarding', 'applications', 'verify', 'disb']], ['Customers and money', ['cust', 'coll', 'pay', 'bio', 'bioq']], ['Reports', ['rep']], ['Administration', ['markets', 'users', 'admins', 'racc', 'testdata']]];
+  var NAVGROUPS = [['', ['home']], ['Work', ['leads', 'onboarding', 'applications', 'verify', 'disb']], ['Customers and money', ['cust', 'coll', 'pay', 'pb', 'unm', 'xs', 'bio', 'bioq']], ['Reports', ['rep']], ['Administration', ['markets', 'users', 'admins', 'racc', 'testdata']]];
   /** The left menu: grouped, with the report list nested under Reports while you are in it. */
   var NAVCOL = {};
   function drawNav() {
@@ -301,6 +311,9 @@
     if (p === 'coll') return collView();
     if (p === 'cust') return custView();
     if (p === 'pay') return payView();
+    if (p === 'pb') return pbView();
+    if (p === 'unm') return unmView();
+    if (p === 'xs') return xsView();
     if (p === 'bio') return bioView();
     if (p === 'bioq') return bioQView();
     if (p === 'rep') return repView();
@@ -315,7 +328,7 @@
   }
 
   var CORE = [["Reliability", "<path d=\"M12 2.8l2.3 1.5 2.8-.2 1.2 2.5 2.4 1.4-.5 2.8 1 2.6-1.8 2.1-.3 2.8-2.7.8-1.9 2-2.5-1.2-2.5 1.200-1.900-2-2.700-.8-.3-2.800L2.900 13.200l1-2.600-.5-2.800 2.400-1.400L6.900 3.900l2.800.2z\"/><path d=\"M8.400 12.100l2.500 2.500 4.800-4.900\"/>"], ["Efficiency", "<path d=\"M13 2L4.500 13.500H11L10 22l8.500-11.500H12z\"/>"], ["Transparency", "<circle cx=\"10.500\" cy=\"10.500\" r=\"6.500\"/><path d=\"M15.500 15.500L21 21\"/>"], ["People focus", "<circle cx=\"9\" cy=\"8\" r=\"3.200\"/><path d=\"M3 20c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500\"/><path d=\"M16 4.900a3.200 3.200 0 010 6.200M18 14.800c2 .7 3.500 2.400 3.500 5.200\"/>"], ["Responsiveness", "<path d=\"M12 3C6.800 3 3 6.500 3 11c0 2.200 1 4.200 2.600 5.600L4.800 21l4.300-1.800c.9.2 1.900.3 2.900.3 5.200 0 9-3.500 9-8.500S17.200 3 12 3z\"/><path d=\"M8 11.500c1-.9 2-.9 2.800 0s1.900.9 2.800 0 1.700-.9 2.600 0\"/>"]];
-  var TILE = { leads: ['Leads', 'Capture and follow up new customers'], onboarding: ['Onboarding', 'Register customers and prepare their loans'], applications: ['Applications', 'Loan applications in progress'], verify: ['Approvals', 'Applications waiting for your decision'], disb: ['Disbursements', 'Record M-Pesa disbursements'], cust: ['Customers', 'Search customers and see their loan standing'], coll: ['Collections', 'Loans due and follow-up'], pay: ['Payments', 'Record and match payments'], bio: ['Corrections', 'Ask for a change to protected customer details'], bioq: ['Correction approvals', 'Approve or reject requested corrections'], rep: ['Reports', 'Scorecard, collections and targets'], markets: ['Markets', 'Markets and branches'], users: ['People', 'Staff and their branches'], admins: ['Administrators', 'Administrator rights'], racc: ['Report access', 'Who can open which report'], testdata: ['Test data', 'Demo customers for trying the reports'] };
+  var TILE = { leads: ['Leads', 'Capture and follow up new customers'], onboarding: ['Onboarding', 'Register customers and prepare their loans'], applications: ['Applications', 'Loan applications in progress'], verify: ['Approvals', 'Applications waiting for your decision'], disb: ['Disbursements', 'Record M-Pesa disbursements'], cust: ['Customers', 'Search customers and see their loan standing'], coll: ['Collections', 'Loans due and follow-up'], pay: ['Payments', 'Record and match payments'], pb: ['Paybill payments', 'Every M-Pesa paybill payment, recorded automatically'], unm: ['Unmatched payments', 'Paybill money that could not be placed'], xs: ['Customer excess', 'Money paid above what is owed'], bio: ['Corrections', 'Ask for a change to protected customer details'], bioq: ['Correction approvals', 'Approve or reject requested corrections'], rep: ['Reports', 'Scorecard, collections and targets'], markets: ['Markets', 'Markets and branches'], users: ['People', 'Staff and their branches'], admins: ['Administrators', 'Administrator rights'], racc: ['Report access', 'Who can open which report'], testdata: ['Test data', 'Demo customers for trying the reports'] };
   function home() {
     var d = new Date(), hr = d.getHours(), g = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening', first = String(S.name || '').split(' ')[0] || 'there';
     var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], mons = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -767,6 +780,8 @@
   function wsHome() {
     var l = curLoan(), a = AP.affordability, d = AP.data, h = '';
     if (AP.verify) h += '<div class="alertc"><div><b>' + (AP.verify.role === 'HOB' ? 'Waiting for your approval' : AP.verify.role === 'VA' ? 'Waiting for your verification' : 'Waiting for your pre-verification') + '</b><br><span class="mu">Read the profiles, then complete the review.</span></div><button data-go="review">Open review</button></div>';
+    if (CL && CL.excess && CL.excess.total > 0) h += '<div class="kc" style="margin-top:16px;border-color:#82BC00"><div class="lbl">Excess held</div><div class="big" style="color:#3d6400">' + kes(CL.excess.total) + '</div><div class="mu" style="font-size:13px;margin-top:4px">' +
+      [CL.excess.awaiting ? kes(CL.excess.awaiting) + ' waiting for the customer\u2019s choice' : '', CL.excess.held ? kes(CL.excess.held) + ' held for the next loan (applied automatically when it is disbursed)' : '', CL.excess.refundPending ? kes(CL.excess.refundPending) + ' being refunded' : ''].filter(Boolean).join(' &middot; ') + '</div></div>';
     if (l) {
       var left = l.balance;
       h += '<div class="kc cg" style="margin-top:16px"><div class="hero">' + donut(l.pctPaid) + '<div class="facts"><div><div class="lbl">Current loan &middot; ' + esc(l.loanId) + '</div><div style="margin-top:6px">' + dueChip(l) + '</div></div>' +
@@ -1016,6 +1031,165 @@
   }
   function loanPick2(el, onPick) {
     el.id = el.id || ('lpx' + Math.random().toString(36).slice(2)); loanPick(el.id, onPick);
+  }
+
+  // ---------- M-Pesa paybill: payment log, unmatched queue, customer excess ----------
+  function pop(html) {
+    var o = document.createElement('div'); o.className = 'pbm'; o.innerHTML = '<div class="box"><button class="pbx" aria-label="Close">&times;</button>' + html + '</div>';
+    document.body.appendChild(o);
+    function close() { if (o.parentNode) o.parentNode.removeChild(o); document.removeEventListener('keydown', esc2); }
+    function esc2(e) { if (e.key === 'Escape') close(); }
+    o.querySelector('.pbx').onclick = close; o.onclick = function (e) { if (e.target === o) close(); }; document.addEventListener('keydown', esc2);
+    o.close = close; return o;
+  }
+  function pager(d, id, go2) {
+    var pages = Math.max(1, Math.ceil(d.total / d.pageSize)); if (pages <= 1 && d.total <= d.pageSize) return '<div class="pgr">' + d.total + ' shown</div>';
+    return '<div class="pgr"><button class="ghost" data-pg="-1"' + (d.page <= 1 ? ' disabled' : '') + '>Previous</button><span>Page ' + d.page + ' of ' + pages + ' &middot; ' + d.total + ' in all</span><button class="ghost" data-pg="1"' + (d.page >= pages ? ' disabled' : '') + '>Next</button></div>';
+  }
+  function debounce(fn, ms) { var t; return function () { clearTimeout(t); t = setTimeout(fn, ms); }; }
+  var PBS = { q: '', status: 'All', page: 1 }, XSS = { q: '', status: 'Open', page: 1 }, UNQ = '';
+  function pbChip(s) { return '<span class="chip ' + ({ 'Recorded': 'good', 'Assigned': 'good', 'Unmatched': 'warn', 'Proposed': 'brand' }[s] || '') + '">' + esc(s) + '</span>'; }
+  function xsChip(s) { return '<span class="chip ' + ({ 'Awaiting choice': 'warn', 'Held for next loan': 'good', 'Refund with Head of Business': 'bad', 'Refund approved, to pay out': 'brand' }[s] || '') + '">' + esc(s) + '</span>'; }
+
+  function pbView() {
+    PBS.page = 1;
+    $('view').innerHTML = '<h2 style="margin:0 0 4px">Paybill payments</h2><p class="mu" style="margin:0 0 14px">Every payment received on the paybill appears here within seconds. Nobody types anything.</p><div id="pbk"></div>' +
+      '<div class="sbar"><input id="pbq" placeholder="Search name, ID number, M-Pesa code or payer" value="' + esc(PBS.q) + '"><select id="pbs">' + ['All', 'Recorded', 'Unmatched', 'Proposed', 'Assigned', 'Already recorded'].map(function (x) { return '<option' + (PBS.status === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div><div id="pbt"></div>';
+    function load() {
+      call('paybill.list', { q: PBS.q, status: PBS.status, page: PBS.page }).then(function (r) {
+        if (!r.ok) { $('pbt').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div>'; return; }
+        var d = r.data, k = d.stats;
+        $('pbk').innerHTML = '<div class="kg4"><div><span>Received today</span><b>' + kes(k.today) + '</b></div><div><span>Payments today</span><b>' + k.count + '</b></div><div><span>Recorded automatically</span><b>' + k.auto + '</b></div><div><span>Waiting in Unmatched</span><b style="color:var(--br)">' + k.waiting + '</b></div></div>';
+        $('pbt').innerHTML = d.rows.length ? '<div class="tw"><table class="t2" style="min-width:900px"><thead><tr><th>Time</th><th>M-Pesa code</th><th>Paid by</th><th>Account no. typed</th><th>Customer</th><th class="n">Amount</th><th>Status</th></tr></thead><tbody>' +
+          d.rows.map(function (x) { return '<tr title="' + esc(x.reason) + '"><td>' + fdt(x.paidAt) + '</td><td>' + esc(x.transId) + '</td><td>' + esc(x.payer || x.payerName) + '</td><td>' + esc(x.billRef) + '</td><td>' + esc(x.customer || '-') + '</td><td class="n">' + kes(x.amount) + '</td><td>' + pbChip(x.status) + (x.reason ? '<div class="mu" style="font-size:12px;white-space:normal;max-width:260px">' + esc(x.reason) + '</div>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>' + pager(d)
+          : '<div class="card"><p class="mu" style="margin:0">No payments match.</p></div>';
+        document.querySelectorAll('[data-pg]').forEach(function (b) { b.onclick = function () { PBS.page += +b.dataset.pg; load(); }; });
+      });
+    }
+    $('pbq').oninput = debounce(function () { PBS.q = $('pbq').value; PBS.page = 1; load(); }, 300);
+    $('pbs').onchange = function () { PBS.status = this.value; PBS.page = 1; load(); };
+    load();
+  }
+
+  function unmView() {
+    $('view').innerHTML = '<p class="mu">Loading...</p>';
+    call('paybill.unmatched').then(function (r) {
+      if (!r.ok) { $('view').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div>'; return; }
+      var d = r.data, q = UNQ.toLowerCase();
+      function hit(x) { return !q || (x.transId + ' ' + x.billRef + ' ' + x.payerName + ' ' + x.proposedCustomer + ' ' + x.amount).toLowerCase().indexOf(q) >= 0; }
+      var held = d.held.filter(hit), prop = d.proposed.filter(hit);
+      var h = '<h2 style="margin:0 0 4px">Unmatched payments (' + d.held.length + ')</h2><p class="mu" style="margin:0 0 14px">Money received that the system could not place. It stays here, and is not in any customer\u2019s account, until assigned and confirmed.</p>' +
+        '<div class="sbar"><input id="uq" placeholder="Search M-Pesa code, account number typed or amount" value="' + esc(UNQ) + '"></div>';
+      h += '<div class="tw">' + (held.length ? '<table class="t2" style="min-width:900px"><thead><tr><th>Received</th><th>M-Pesa code</th><th class="n">Amount</th><th>Paid by</th><th>Account no. typed</th><th>Why held</th><th></th></tr></thead><tbody>' +
+        held.map(function (x) { return '<tr><td>' + fdt(x.paidAt) + '</td><td>' + esc(x.transId) + '</td><td class="n">' + kes(x.amount) + '</td><td>' + esc(x.payer || x.payerName) + '</td><td>' + esc(x.billRef || '-') + '</td><td style="white-space:normal;max-width:260px">' + esc(x.reason) + (x.decisionNote ? '<div class="mu" style="font-size:12px">Sent back: ' + esc(x.decisionNote) + '</div>' : '') + '</td><td>' + (d.canPropose ? '<button data-as="' + esc(x.transId) + '">Assign</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="mu" style="padding:16px;margin:0">Nothing is waiting to be assigned.</p>') + '</div>';
+      h += '<h3 style="margin:24px 0 8px">Waiting for confirmation (' + d.proposed.length + ')</h3><p class="mu" style="margin:0 0 10px">After the Operations Administrator picks a customer, a Verification Agent confirms before any money is placed.</p><div class="tw">' +
+        (prop.length ? '<table class="t2" style="min-width:900px"><thead><tr><th>M-Pesa code</th><th class="n">Amount</th><th>Proposed customer</th><th>Proposed by</th><th>Note</th><th></th></tr></thead><tbody>' +
+        prop.map(function (x) { return '<tr><td>' + esc(x.transId) + '</td><td class="n">' + kes(x.amount) + '</td><td><b>' + esc(x.proposedCustomer) + '</b></td><td>' + esc(x.proposedBy) + '</td><td style="white-space:normal;max-width:260px">' + esc(x.proposedNote) + '</td><td>' + (d.canDecide ? '<button data-cf="' + esc(x.transId) + '">Review</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="mu" style="padding:16px;margin:0">Nothing is waiting for confirmation.</p>') + '</div>';
+      $('view').innerHTML = h;
+      $('uq').oninput = debounce(function () { UNQ = $('uq').value; var pos = $('uq').selectionStart; unmView(); setTimeout(function () { var i = $('uq'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }, 60); }, 350);
+      document.querySelectorAll('[data-as]').forEach(function (b) { b.onclick = function () { assignPop(d.held.filter(function (x) { return x.transId === b.dataset.as; })[0]); }; });
+      document.querySelectorAll('[data-cf]').forEach(function (b) { b.onclick = function () { confirmPop(d.proposed.filter(function (x) { return x.transId === b.dataset.cf; })[0]); }; });
+    });
+  }
+  function assignPop(x) {
+    var SEL = null, o = pop('<h2>Assign ' + kes(x.amount) + '</h2><p class="mu" style="margin:0 0 12px">' + esc(x.transId) + ' &middot; account number typed: ' + esc(x.billRef || 'none') + '<br>' + esc(x.reason) + '</p>' +
+      '<div class="sbar"><input id="asq" placeholder="Search customer name, ID number or phone"><button id="asg">Search</button></div><div id="asr"></div><div id="ass"></div>' +
+      '<label style="margin-top:10px">How do you know it belongs to this customer?<textarea id="asn" rows="2" placeholder="For example the customer called and confirmed the typo in the ID number"></textarea></label><div class="err" id="ase"></div>' +
+      '<div style="margin-top:12px;display:flex;gap:10px"><button id="asgo">Send for confirmation</button><button class="ghost" id="ascl">Cancel</button></div>');
+    o.querySelector('#ascl').onclick = o.close;
+    function find() {
+      var q = o.querySelector('#asq').value, box = o.querySelector('#asr'); box.innerHTML = '<p class="mu">Searching...</p>';
+      call('paybill.find', { q: q }).then(function (r) {
+        if (!r.ok) { box.innerHTML = '<div class="err">' + esc(eMsg(r)) + '</div>'; return; }
+        box.innerHTML = r.data.length ? r.data.map(function (c, i) { return '<div class="lead" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b>' + esc(c.name) + '</b><br><span class="mu" style="font-size:13px">ID ' + esc(c.idNumber) + ' &middot; ' + esc(showPhone(c.phone)) + ' &middot; ' + esc(c.branch) + ' &middot; ' + (c.loanId ? 'Active loan, balance ' + kes(c.balance) : 'No active loan') + '</span></div><button class="ghost" data-pc="' + i + '">Choose</button></div>'; }).join('') : '<p class="mu">No customer found.</p>';
+        box.querySelectorAll('[data-pc]').forEach(function (b) { b.onclick = function () { SEL = r.data[+b.dataset.pc]; o.querySelector('#ass').innerHTML = '<div class="card ok" style="margin-top:8px">Chosen: <b>' + esc(SEL.name) + '</b> &middot; ID ' + esc(SEL.idNumber) + '</div>'; }; });
+      });
+    }
+    o.querySelector('#asg').onclick = find; o.querySelector('#asq').onkeydown = function (e) { if (e.key === 'Enter') find(); };
+    o.querySelector('#asgo').onclick = function () {
+      var er = o.querySelector('#ase'); er.textContent = ''; if (!SEL) { er.textContent = 'Search for the customer and choose one first.'; return; }
+      this.disabled = true; var me = this;
+      call('paybill.propose', { transId: x.transId, customerId: SEL.customerId, note: o.querySelector('#asn').value }).then(function (r) { me.disabled = false; if (!r.ok) { er.textContent = eMsg(r); return; } o.close(); unmView(); });
+    };
+  }
+  function confirmPop(x) {
+    var o = pop('<h2>Confirm ' + kes(x.amount) + '</h2><p class="mu" style="margin:0 0 12px">' + esc(x.transId) + ' &middot; account number typed: ' + esc(x.billRef || 'none') + ' &middot; ' + esc(x.reason) + '</p>' +
+      '<table class="dm"><tr><th>Proposed customer</th><td><b>' + esc(x.proposedCustomer) + '</b></td></tr><tr><th>Proposed by</th><td>' + esc(x.proposedBy) + '</td></tr><tr><th>Why</th><td>' + esc(x.proposedNote) + '</td></tr></table>' +
+      '<label style="margin-top:10px">Your note (needed if you send it back)<textarea id="cfn" rows="2"></textarea></label><div class="err" id="cfe"></div>' +
+      '<div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button id="cfy">Confirm and record</button><button class="ghost" id="cfb">Send back</button></div>');
+    function send(outcome, btn) {
+      var er = o.querySelector('#cfe'); er.textContent = ''; btn.disabled = true;
+      call('paybill.decide', { transId: x.transId, outcome: outcome, note: o.querySelector('#cfn').value }).then(function (r) { btn.disabled = false; if (!r.ok) { er.textContent = eMsg(r); return; } o.close(); unmView(); });
+    }
+    o.querySelector('#cfy').onclick = function () { send('Confirm', this); }; o.querySelector('#cfb').onclick = function () { send('Send back', this); };
+  }
+
+  function xsView() {
+    XSS.page = 1;
+    $('view').innerHTML = '<h2 style="margin:0 0 4px">Customer excess</h2><p class="mu" style="margin:0 0 14px">Money paid above what is owed, or paid with no active loan. Click a customer to see the details and record the decision.</p><div id="xsk"></div>' +
+      '<div class="sbar"><input id="xsq" placeholder="Search name, ID number, phone or M-Pesa code" value="' + esc(XSS.q) + '"><select id="xss">' + [['Open', 'All open'], ['Awaiting choice', 'Awaiting choice'], ['Held for next loan', 'Held for next loan'], ['Refund with Head of Business', 'Refund with Head of Business'], ['Refund approved, to pay out', 'Refund approved, to pay out'], ['Closed', 'Closed (refunded or applied)'], ['All', 'Everything']].map(function (x) { return '<option value="' + x[0] + '"' + (XSS.status === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div><div id="xst"></div>';
+    function load() {
+      call('excess.list', { q: XSS.q, status: XSS.status, page: XSS.page }).then(function (r) {
+        if (!r.ok) { $('xst').innerHTML = '<div class="card no">' + esc(eMsg(r)) + '</div>'; return; }
+        var d = r.data, k = d.stats;
+        $('xsk').innerHTML = '<div class="kg4"><div><span>Total held</span><b>' + kes(k.total) + '</b></div><div><span>Awaiting customer\u2019s choice</span><b style="color:var(--br)">' + k.awaiting + '</b></div><div><span>Held for next loan</span><b>' + k.held + '</b></div><div><span>Refunds in progress</span><b>' + (k.refundQ + k.refundOk) + '</b></div></div>';
+        $('xst').innerHTML = d.rows.length ? '<div class="tw"><table class="t2" style="min-width:860px"><thead><tr><th>Customer</th><th>ID number</th><th>Phone</th><th>Branch</th><th class="n">Excess</th><th>Status</th></tr></thead><tbody>' +
+          d.rows.map(function (x) { return '<tr class="clk" data-x="' + esc(x.excessId) + '"><td><b>' + esc(x.customer) + '</b></td><td>' + esc(x.idNumber) + '</td><td>' + esc(showPhone(x.phone)) + '</td><td>' + esc(x.branch) + '</td><td class="n"><b>' + kes(x.remaining) + '</b></td><td>' + xsChip(x.status) + '</td></tr>'; }).join('') + '</tbody></table></div>' + pager(d)
+          : '<div class="card"><p class="mu" style="margin:0">Nothing here.</p></div>';
+        document.querySelectorAll('[data-pg]').forEach(function (b) { b.onclick = function () { XSS.page += +b.dataset.pg; load(); }; });
+        document.querySelectorAll('[data-x]').forEach(function (tr) { tr.onclick = function () { xsPop(tr.dataset.x, load); }; });
+      });
+    }
+    $('xsq').oninput = debounce(function () { XSS.q = $('xsq').value; XSS.page = 1; load(); }, 300);
+    $('xss').onchange = function () { XSS.status = this.value; XSS.page = 1; load(); };
+    load();
+  }
+  function xsPop(id, reload) {
+    var o = pop('<p class="mu">Loading...</p>');
+    call('excess.get', { excessId: id }).then(function (r) {
+      var box = o.querySelector('.box'); if (!r.ok) { box.innerHTML = '<button class="pbx" onclick="this.parentNode.parentNode.remove()">&times;</button><div class="err">' + esc(eMsg(r)) + '</div>'; return; }
+      var x = r.data, h = '<button class="pbx" aria-label="Close">&times;</button><h2>' + esc(x.customer) + ' &middot; Excess ' + kes(x.remaining) + '</h2><p class="mu" style="margin:0 0 12px">ID ' + esc(x.idNumber) + ' &middot; ' + esc(showPhone(x.phone)) + ' &middot; ' + esc(x.branch) + ' &middot; ' + (x.activeLoanId ? 'Active loan ' + esc(x.activeLoanId) + ', balance ' + kes(x.activeBalance) : 'No active loan') + '</p>' +
+        '<table class="dm"><tr><th>M-Pesa code</th><th>Received</th><th>Came from</th><th>Status</th></tr><tr><td>' + esc(x.transId) + '</td><td>' + fdt(x.paidAt) + '</td><td>' + esc(x.source) + (x.sourceLoanId ? ' (' + esc(x.sourceLoanId) + ')' : '') + '</td><td>' + xsChip(x.status) + '</td></tr></table>';
+      if (x.applied && x.applied.length) h += '<p class="mu" style="margin:8px 0 0">Applied so far: ' + x.applied.map(function (a) { return kes(a.amount) + ' to ' + esc(a.loanId); }).join(', ') + '.</p>';
+      if (x.can.decide) {
+        h += '<p style="margin:16px 0 4px"><b>Customer\u2019s decision</b></p><table class="dm"><tr><th></th><th>Hold for next loan</th><th>Refund</th></tr>' +
+          '<tr><th>What happens</th><td>Stays on the customer\u2019s dashboard. Paid onto the next loan automatically when it is disbursed.</td><td>Paid out by M-Pesa after approval.</td></tr>' +
+          '<tr><th>Who acts</th><td>Operations Administrator records it</td><td>Operations Administrator checks the balances, Head of Business approves</td></tr>' +
+          '<tr><th>Choose</th><td class="ch"><input type="radio" name="xch" value="Hold"' + (x.status === 'Held for next loan' ? ' checked disabled' : '') + '></td><td class="ch"><input type="radio" name="xch" value="Refund"></td></tr></table>' +
+          '<div id="xref" style="display:none"><p style="margin:12px 0 4px"><b>If refund: Operations Administrator checklist</b></p>' +
+          '<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="xc1"> Loan balance checked: ' + (x.activeLoanId ? 'active loan ' + esc(x.activeLoanId) + ', balance ' + kes(x.activeBalance) : 'no active loan, nothing else owed') + '</label>' +
+          '<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="xc2"> Excess of ' + kes(x.remaining) + ' matches M-Pesa code ' + esc(x.transId) + '</label>' +
+          '<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="xc3"> Refund phone confirmed with the customer</label>' +
+          '<label style="margin-top:8px">Refund to phone<input id="xph" value="' + esc(showPhone(x.refundPhone)) + '"></label></div><div class="err" id="xe"></div>' +
+          '<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button id="xsv">Save decision</button><button class="ghost" id="xcl">Cancel</button></div>';
+      } else if (x.can.approve) {
+        h += '<p style="margin:16px 0 4px"><b>Refund waiting for your approval</b></p><table class="dm"><tr><th>Refund to</th><td>' + esc(showPhone(x.refundPhone)) + '</td></tr><tr><th>Amount</th><td><b>' + kes(x.remaining) + '</b></td></tr><tr><th>Checked by</th><td>' + esc(x.requestedBy) + ': loan balance, M-Pesa receipt and phone number</td></tr></table>' +
+          '<label style="margin-top:10px">Your note (needed if you send it back)<textarea id="xan" rows="2"></textarea></label><div class="err" id="xe"></div><div style="margin-top:12px;display:flex;gap:10px"><button id="xap">Approve refund</button><button class="ghost" id="xrj">Send back</button></div>';
+      } else if (x.can.paid) {
+        h += '<p style="margin:16px 0 4px"><b>Refund approved. Send it now.</b></p><p class="mu" style="margin:0 0 8px">Send <b>' + kes(x.remaining) + '</b> to <b>' + esc(showPhone(x.refundPhone)) + '</b> from the M-Pesa Business Portal, then enter the M-Pesa code below.</p>' +
+          '<label>M-Pesa code of the refund<input id="xpr" maxlength="10" autocomplete="off" style="text-transform:uppercase"></label><div class="err" id="xe"></div><div style="margin-top:12px"><button id="xpd">Record refund as sent</button></div>';
+      } else if (x.status === 'Refund with Head of Business') h += '<p class="mu" style="margin-top:14px">Waiting for the Head of Business to approve the refund to ' + esc(showPhone(x.refundPhone)) + '.</p>';
+      else if (x.status === 'Refund approved, to pay out') h += '<p class="mu" style="margin-top:14px">Approved by ' + esc(x.decidedBy) + '. Waiting for the Operations Administrator to send the money.</p>';
+      else if (x.status === 'Refunded') h += '<p class="mu" style="margin-top:14px">Refunded. M-Pesa code ' + esc(x.refundRef) + '.</p>';
+      if (x.decisionNote && x.status === 'Awaiting choice') h += '<p class="mu" style="margin-top:10px">Last refund sent back: ' + esc(x.decisionNote) + '</p>';
+      box.innerHTML = h; box.querySelector('.pbx').onclick = o.close;
+      var E = function (i) { return box.querySelector('#' + i); };
+      function done() { o.close(); reload(); }
+      function fail(r, b) { if (b) b.disabled = false; E('xe').textContent = eMsg(r); }
+      if (x.can.decide) {
+        box.querySelectorAll('input[name=xch]').forEach(function (i) { i.onchange = function () { E('xref').style.display = i.value === 'Refund' ? '' : 'none'; E('xsv').textContent = i.value === 'Refund' ? 'Send refund to Head of Business' : 'Save decision'; }; });
+        E('xcl').onclick = o.close;
+        E('xsv').onclick = function () {
+          var ch = box.querySelector('input[name=xch]:checked'), me = this; E('xe').textContent = ''; if (!ch) { E('xe').textContent = 'Choose Hold for next loan or Refund.'; return; }
+          me.disabled = true; call('excess.decide', { excessId: id, choice: ch.value, check: { balance: E('xc1').checked, receipt: E('xc2').checked, phone: E('xc3').checked }, refundPhone: E('xph').value }).then(function (r) { if (!r.ok) return fail(r, me); done(); });
+        };
+      }
+      if (x.can.approve) {
+        E('xap').onclick = function () { var me = this; me.disabled = true; call('excess.approve', { excessId: id, outcome: 'Approve', note: E('xan').value }).then(function (r) { if (!r.ok) return fail(r, me); done(); }); };
+        E('xrj').onclick = function () { var me = this; me.disabled = true; call('excess.approve', { excessId: id, outcome: 'Reject', note: E('xan').value }).then(function (r) { if (!r.ok) return fail(r, me); done(); }); };
+      }
+      if (x.can.paid) E('xpd').onclick = function () { var me = this; me.disabled = true; call('excess.paid', { excessId: id, mpesaRef: E('xpr').value, amount: x.remaining }).then(function (r) { if (!r.ok) return fail(r, me); done(); }); };
+    });
   }
 
   // ---------- Customer corrections (Operations Administrator with the biodata right) ----------
